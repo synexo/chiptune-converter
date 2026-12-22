@@ -156,7 +156,7 @@ async function main() {
     const name = basename(f, extname(f));
     if (a.only && !a.only.includes(name)) continue;
     const t0 = Date.now();
-    const mix = loadAudio(join(a.data, f));
+    const mix = await loadAudio(join(a.data, f));
     let stems = null, key = null;
     if (a.separation === 'demucs' && !a['no-cache']) { key = stemKey(mix); stems = loadCachedStems(key); }
     const prep = await prepare(mix, { separation: a.separation, stems, onStems: (st) => key && saveCachedStems(key, st) });
@@ -170,7 +170,7 @@ async function main() {
     s.seconds = (Date.now() - t0) / 1000;
     rows.push(s);
     writeFileSync(join(a.out, `${which}_${name}.json`), JSON.stringify(s, null, 1));
-    if (!a['no-audio']) saveAudio(join(a.out, `${name}${a.tag}${hasFfmpeg() ? '.mp3' : '.wav'}`), res.audio);
+    if (!a["no-audio"]) await saveAudio(join(a.out, `${name}${a.tag}.mp3`), res.audio);
     console.log(`${name.padEnd(32)} ${(s.genre || '').padEnd(16)} score ${s.score.toFixed(1).padStart(5)}  ` + Object.entries(s.parts).filter(([, v]) => v !== null && v !== undefined).map(([k, v]) => `${k}=${v.toFixed(2)}`).join(' '));
   }
   if (rows.length) summary(rows, which, a.out);

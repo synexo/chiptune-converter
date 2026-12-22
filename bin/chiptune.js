@@ -71,7 +71,7 @@ if (a.separation === 'demucs' && !findModel(DEMUCS_MODEL)) {
 
 await setupNode();
 const t0 = Date.now();
-const mix = loadAudio(input, { start: num(a.start) || 0, duration: num(a.duration) || null });
+const mix = await loadAudio(input, { start: num(a.start) || 0, duration: num(a.duration) || null });
 let stems = null, key = null;
 if (a.separation === 'demucs' && !a['no-cache']) {
   key = stemKey(mix);
@@ -102,8 +102,8 @@ const res = render(prep, {
 });
 
 const base = join(dirname(resolve(input)), basename(input, extname(input)) + '_chiptune');
-const out = a.output || base + (hasFfmpeg() ? '.mp3' : '.wav');
-saveAudio(out, res.audio);
+const out = a.output || base + ".mp3";
+await saveAudio(out, res.audio);
 const written = [out];
 if (!a['no-midi']) {
   const m = a.midi || out.slice(0, out.length - extname(out).length) + '.mid';
@@ -113,7 +113,7 @@ if (!a['no-midi']) {
 if (a.json) { writeFileSync(a.json, arrangementToJson(res.arrangement)); written.push(a.json); }
 if (a.stems && prep.stems) {
   mkdirSync(a.stems, { recursive: true });
-  for (const [name, y] of Object.entries(prep.stems)) { const p = join(a.stems, name + '.wav'); saveAudio(p, y); written.push(p); }
+  for (const [name, y] of Object.entries(prep.stems)) { const p = join(a.stems, name + ".wav"); await saveAudio(p, y); written.push(p); }
 }
 const counts = Object.entries(res.arrangement.channels).map(([k, v]) => `${k} ${v.length}`).join(', ');
 log(`${describe(res.arrangement.analysis)}; notes: ${counts} (${((Date.now() - t0) / 1000).toFixed(1)} s)`);

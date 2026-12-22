@@ -12,6 +12,7 @@ let busy = false;
 let lastBlobs = {};
 let renderQueued = false;
 let haveResult = false;
+let currentId = 0;
 
 // ---------- settings UI
 for (const [key, p] of Object.entries(PRESETS)) {
@@ -70,7 +71,6 @@ function settings() {
     preset: $('preset').value,
     arrange: { harmony: $('harmony').value, arpRhythm: $('arpRhythm').value, subdivisions: Number($('grid').value), drums: $('drums').checked },
     tunables,
-    mp3: true,
   };
 }
 
@@ -108,10 +108,26 @@ drop.addEventListener('drop', (e) => {
   if (f) start(f);
 });
 
+function decodeInWorker(bytes) {
+  return new Promise((resolve, reject) => {
+    pendingDecode = { resolve, reject };
+    worker.postMessage({ type: 'decode', bytes }, [bytes]);
+  });
+}
+let pendingDecode = null;
+
 async function decode(file) {
   const bytes = await file.arrayBuffer();
   const ctx = new (window.AudioContext || window.webkitAudioContext)();
-  const buf = await ctx.decodeAudioData(bytes);
+  let buf;
+  try {
+    buf = await ctx.decodeAudioData(bytes.slice(0));
+  } catch {
+    // the browser cannot read this format: try the bundled decoders
+    const d = await decodeInWorker(bytes);
+    buf = ctx.createBuffer(d.channels.length, d.channels[0].length, d.sampleRate);
+    d.channels.forEach((c, i) => buf.copyToChannel(c, i));
+  }
   ctx.close();
   let seconds = buf.duration;
   if ($('quick').checked) seconds = Math.min(seconds, Number($('quickSecs').value) || 45);
@@ -164,6 +180,8 @@ const STAGES = {
 
 worker.onmessage = (ev) => {
   const m = ev.data;
+  if (m.type === 'decoded') { pendingDecode?.resolve(m); pendingDecode = null; return; }
+  if (m.type === 'error' && pendingDecode) { pendingDecode.reject(new Error(m.message)); pendingDecode = null; return; }
   if (m.type === 'status') $('status').textContent = m.text;
   else if (m.type === 'progress') {
     const s = STAGES[m.stage];
@@ -180,12 +198,13 @@ worker.onmessage = (ev) => {
       wav: URL.createObjectURL(new Blob([m.wav], { type: 'audio/wav' })),
       midi: URL.createObjectURL(new Blob([m.midi], { type: 'audio/midi' })),
     };
-    if (m.mp3) lastBlobs.mp3 = URL.createObjectURL(new Blob([m.mp3], { type: 'audio/mpeg' }));
+    currentId = m.id;
     const player = $('player');
     const t = player.currentTime, playing = !player.paused;
-    player.src = lastBlobs.mp3 || lastBlobs.wav;
+    player.src = lastBlobs.wav;
     if (haveResult) { player.currentTime = t; if (playing) player.play(); }
-    $('dlMp3').hidden = !m.mp3;
+    $('dlMp3').disabled = true;
+    $('dlMp3').textContent = 'Preparing MP3…';
     $('bar').style.width = '100%';
     $('status').textContent = 'Done.';
     $('result').hidden = false;
@@ -193,6 +212,11 @@ worker.onmessage = (ev) => {
     haveResult = true;
     busy = false;
     if (renderQueued) { renderQueued = false; scheduleRender(); }
+  } else if (m.type === 'mp3') {
+    if (m.id !== currentId) return;
+    lastBlobs.mp3 = URL.createObjectURL(new Blob([m.mp3], { type: 'audio/mpeg' }));
+    $('dlMp3').disabled = false;
+    $('dlMp3').textContent = 'Download MP3';
   } else if (m.type === 'error') {
     busy = false;
     showWork(`Something went wrong: ${m.message}`);

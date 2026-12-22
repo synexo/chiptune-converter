@@ -8,7 +8,8 @@ import basicPitchUrl from '../../models/basic_pitch_nmp.onnx?url';
 import { setRuntime } from '../../lib/models/runtime.js';
 import { prepare, render, describe } from '../../lib/pipeline.js';
 import { encodeWav } from '../../lib/audio/wav.js';
-import { encodeMp3, mp3Available } from '../../lib/audio/mp3.js';
+import { lameEncode } from '../../lib/audio/lame.js';
+import { decodeAudio } from '../../lib/audio/decode.js';
 import { DEMUCS_MODEL } from '../../lib/separation/demucs.js';
 import { loadModel } from './models.js';
 
@@ -44,19 +45,32 @@ function summary(p) {
   return { text: describe(a), tempo: a.tempo, duration: a.duration, lines: Object.fromEntries(Object.entries(p.lines).map(([k, v]) => [k, v.length])) };
 }
 
+let renderId = 0;
 async function doRender(settings) {
+  const id = ++renderId;
   const t0 = performance.now();
   const res = render(prep, settings);
   const wav = encodeWav(res.audio, res.sampleRate);
-  const out = { type: 'rendered', wav: wav.buffer, midi: res.midi.buffer, ms: performance.now() - t0, counts: Object.fromEntries(Object.entries(res.arrangement.channels).map(([k, v]) => [k, v.length])) };
-  if (settings.mp3 && mp3Available()) out.mp3 = (await encodeMp3(res.audio, res.sampleRate)).buffer;
-  post(out, [out.wav, out.midi, ...(out.mp3 ? [out.mp3] : [])]);
+  const out = { type: 'rendered', id, wav: wav.buffer, midi: res.midi.buffer, ms: performance.now() - t0, counts: Object.fromEntries(Object.entries(res.arrangement.channels).map(([k, v]) => [k, v.length])) };
+  post(out, [out.wav, out.midi]);
+  // MP3 right after, unless a newer render has started in the meantime
+  await new Promise((r) => setTimeout(r, 0));
+  if (id !== renderId) return;
+  const mp3 = await lameEncode(res.audio, res.sampleRate, 192);
+  if (id === renderId) post({ type: 'mp3', id, mp3: mp3.buffer }, [mp3.buffer]);
 }
 
 self.onmessage = async (ev) => {
   const m = ev.data;
   try {
     await ready;
+    if (m.type === 'decode') {
+      // formats the browser's own decoder could not read
+      const d = await decodeAudio(new Uint8Array(m.bytes));
+      if (!d) throw new Error('unsupported audio format');
+      post({ type: 'decoded', sampleRate: d.sampleRate, channels: d.channels }, d.channels.map((c) => c.buffer));
+      return;
+    }
     if (m.type === 'prepare') {
       prep = null;
       post({ type: 'status', text: `Using ${backend === 'webgpu' ? 'the GPU (WebGPU)' : `the CPU (${ort.env.wasm.numThreads} thread${ort.env.wasm.numThreads > 1 ? 's' : ''})`}` });
