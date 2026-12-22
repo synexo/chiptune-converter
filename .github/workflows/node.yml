@@ -1,0 +1,30 @@
+name: Node
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: [20, 22, 24]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: npm
+      - run: npm ci
+      - name: Unit tests (each port checked against librosa/SciPy/Python reference values)
+        run: npm test
+      - name: CLI smoke test (no Demucs model needed)
+        run: |
+          node test/fixtures/make_tone.js tone.wav
+          node bin/chiptune.js tone.wav --separation hpss -q
+          test -s tone_chiptune.mp3 && test -s tone_chiptune.mid
+      - name: Web build
+        run: npm run web:build

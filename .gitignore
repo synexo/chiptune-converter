@@ -14,3 +14,4 @@ test/fixtures/tmp/
 *.f32
 web/public/models/
 web/public/coi-serviceworker.js
+models/htdemucs.onnx
