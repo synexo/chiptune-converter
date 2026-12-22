@@ -36,7 +36,7 @@ async function setup() {
     }),
   });
 }
-const ready = setup();
+const ready = setup().then(() => post({ type: 'ready', backend, threads: ort.env.wasm.numThreads, isolated: self.crossOriginIsolated }));
 
 function post(msg, transfer = []) { self.postMessage(msg, transfer); }
 

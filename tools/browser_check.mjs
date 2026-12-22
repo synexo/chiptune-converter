@@ -18,10 +18,16 @@ const browser = await chromium.launch();
 try {
   const page = await browser.newPage();
   page.on('console', (m) => console.log('[page]', m.text()));
+  page.on('pageerror', (e) => console.log('[page error]', e.message));
+  page.on('worker', (w) => { console.log('[worker started]', w.url()); w.on('console', (m) => console.log('[worker]', m.text())); });
   await page.goto('http://localhost:4173/?test=1');
+  await page.waitForFunction(() => window.__chiptuneReady, null, { timeout: 120000 });
+  console.log('page ready:', JSON.stringify(await page.evaluate(() => window.__chiptuneReady)));
+  const ticker = setInterval(async () => { try { console.log('[status]', await page.textContent('#status')); } catch { /* closing */ } }, 20000);
   await page.check('#fast');
   await page.setInputFiles('#file', file);
   await page.waitForFunction(() => window.__chiptuneResult, null, { timeout: 600000 });
+  clearInterval(ticker);
   const web = await page.evaluate(() => window.__chiptuneResult.arrangement);
   let worst = 1;
   for (const k of Object.keys(node.channels)) {

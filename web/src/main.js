@@ -181,6 +181,7 @@ const STAGES = {
 
 worker.onmessage = (ev) => {
   const m = ev.data;
+  if (m.type === 'ready') { window.__chiptuneReady = m; return; }
   if (m.type === 'decoded') { pendingDecode?.resolve(m); pendingDecode = null; return; }
   if (m.type === 'error' && pendingDecode) { pendingDecode.reject(new Error(m.message)); pendingDecode = null; return; }
   if (m.type === 'status') $('status').textContent = m.text;
