@@ -1,0 +1,23 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { close } from './helpers.js';
+import { sequence, getPreset, synthesize } from '../lib/synth/index.js';
+
+const spec = JSON.parse(readFileSync(new URL('./fixtures/notes.json', import.meta.url)));
+const ref = JSON.parse(readFileSync(new URL('./fixtures/reference_synth.json', import.meta.url)));
+const map = { p1_period: 'p1Period', p1_vol: 'p1Vol', p1_duty: 'p1Duty', p2_period: 'p2Period', p2_vol: 'p2Vol', p2_duty: 'p2Duty',
+  tri_period: 'triPeriod', tri_on: 'triOn', noise_period: 'noisePeriod', noise_vol: 'noiseVol', noise_mode: 'noiseMode' };
+
+for (const preset of ['nes', 'nes-stereo']) {
+  test(`${preset}: registers identical to the Python driver`, () => {
+    const regs = sequence(spec.channels, getPreset(preset).channels, spec.duration);
+    for (const [py, js] of Object.entries(map)) assert.deepEqual(Array.from(regs[js]), ref[preset].regs[py], py);
+  });
+  test(`${preset}: audio matches the Python APU`, () => {
+    const [L, R] = synthesize({ channels: spec.channels, analysis: { duration: spec.duration } }, preset);
+    assert.equal(L.length, ref[preset].n);
+    close(L.filter((_, i) => i % 37 === 0), ref[preset].left, 2e-5, 'left');
+    close(R.filter((_, i) => i % 37 === 0), ref[preset].right, 2e-5, 'right');
+  });
+}
