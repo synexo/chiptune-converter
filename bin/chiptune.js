@@ -25,7 +25,7 @@ usage: chiptune <input> [options]
       --tempo BPM        override the detected tempo
       --start SEC        start this many seconds into the song
       --duration SEC     only convert this many seconds
-      --separation MODE  demucs (default) or none (much rougher, no model needed)
+      --separation MODE  demucs (default), hpss (fast and rough, no model needed) or none
       --harmony MODE     pulse 2: auto (default), arp, counter, echo, off
       --arp-rhythm MODE  how often arpeggios restart: beat (default), bar, chord
       --grid N           grid steps per beat (4 = 16th notes, 3 = triplets)

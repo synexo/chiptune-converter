@@ -4,6 +4,7 @@
     python -I test/python/make_reference.py /tmp/sig test/fixtures/reference.json
 """
 import json
+import os
 import sys
 
 import librosa
@@ -69,6 +70,22 @@ rng = np.random.default_rng(0)
 P = rng.random((6, 40)); P /= P.sum(axis=0, keepdims=True)
 ref["viterbi_in"] = L(P.T)
 ref["viterbi_out"] = librosa.sequence.viterbi(P, librosa.sequence.transition_loop(6, 0.7)).tolist()
+
+with open(out_path, "w") as fh:
+    json.dump(ref, fh)
+print("wrote", out_path, len(json.dumps(ref)) // 1024, "KB")
+
+# --- appended: HPSS fallback and Butterworth/sosfiltfilt ---
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "src"))
+from chiptune.separation import _hpss  # noqa: E402
+st = np.stack([band, band], axis=1)
+import scipy.signal as _ss
+band44 = _ss.resample_poly(band.astype(np.float64), 2, 1).astype(np.float32)
+hp = _hpss(np.stack([band44, band44], axis=1))
+ref["hpss_stems_head"] = {k: L(v[20000:24000:3, 0]) for k, v in hp.items()}
+sos = _ss.butter(4, 180 / 22050, btype="low", output="sos")
+ref["butter4_sos"] = sos.tolist()
+ref["sosfiltfilt"] = L(_ss.sosfiltfilt(sos, band[:30000].astype(np.float64))[::11])
 
 with open(out_path, "w") as fh:
     json.dump(ref, fh)
