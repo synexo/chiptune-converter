@@ -3,7 +3,6 @@
 // re-arrange and re-synthesise (a few seconds).
 
 import * as ort from 'onnxruntime-web/webgpu';
-import wasmUrl from 'onnxruntime-web/ort-wasm-simd-threaded.jsep.wasm?url';
 import basicPitchUrl from '../../models/basic_pitch_nmp.onnx?url';
 import { setRuntime } from '../../lib/models/runtime.js';
 import { prepare, render, describe, arrangementToJson } from '../../lib/pipeline.js';
@@ -18,7 +17,7 @@ let prep = null;
 let backend = 'wasm';
 
 async function setup() {
-  ort.env.wasm.wasmPaths = { wasm: wasmUrl };
+  ort.env.wasm.wasmPaths = new URL('../ort/', import.meta.url).href;
   ort.env.wasm.numThreads = self.crossOriginIsolated ? Math.min(8, navigator.hardwareConcurrency || 4) : 1;
   let gpu = false;
   try { gpu = !!(navigator.gpu && (await navigator.gpu.requestAdapter())); } catch { gpu = false; }
