@@ -57,6 +57,11 @@ def transcribe_lines(mix, stems, analysis, opts: ConvertOptions) -> dict:
         poly = T.polyphonic_notes(src, analysis, min_midi=48, max_midi=100)
         lines["other_lead"] = skyline(register_filter(poly), min_amp=0.3)
         lines["other_poly"] = poly
+        if lines["melody"]:
+            poly_o = T.polyphonic_notes(other, analysis, min_midi=45, max_midi=96)
+            lines["counter"] = skyline(register_filter(poly_o), min_amp=0.3)
+        else:
+            lines["counter"] = []
     else:
         lines["other_lead"] = []
     if "bass" in stems and np.sqrt(np.mean(stems["bass"] ** 2)) > 2e-3:
@@ -66,7 +71,12 @@ def transcribe_lines(mix, stems, analysis, opts: ConvertOptions) -> dict:
         lines["bass"] = T.bass_line(other, analysis)
     else:
         lines["bass"] = []
-    lines["drums"] = T.transcribe_drums(stems["drums"]) if "drums" in stems else []
+    lines["drums"] = []
+    if "drums" in stems:
+        level = np.sqrt(np.mean(stems["drums"] ** 2)) / (np.sqrt(np.mean(mix ** 2)) + 1e-9)
+        # Below this the "drum" stem is only bleed from other instruments.
+        if level > 0.12:
+            lines["drums"] = T.transcribe_drums(stems["drums"])
     return lines
 
 
@@ -116,8 +126,10 @@ def arrangement_to_json(arr: Arrangement) -> str:
     def note(n):
         return {k: v for k, v in asdict(n).items() if v is not None}
 
+    an = asdict(arr.analysis)
+    an.pop("beat_chroma", None)
     data = {
-        "analysis": asdict(arr.analysis),
+        "analysis": an,
         "channels": {k: [note(n) for n in v] for k, v in arr.channels.items()},
         "meta": arr.meta,
     }

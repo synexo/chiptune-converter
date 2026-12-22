@@ -43,8 +43,9 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--separation", default="auto", choices=["auto", "demucs", "hpss"],
                    help="source separation: demucs (best, needs PyTorch), hpss (fast, rough)")
     p.add_argument("--model", default="htdemucs", help="Demucs model name (default: htdemucs)")
-    p.add_argument("--harmony", default="arp", choices=["arp", "echo", "off"],
-                   help="what pulse 2 plays: chord arpeggios (default), an echo of the lead, or nothing")
+    p.add_argument("--harmony", default="auto", choices=["auto", "arp", "counter", "echo", "off"],
+                   help="what pulse 2 plays: auto (default: the song's own accompaniment line where it fits, "
+                        "chord arpeggios elsewhere), arp, counter, echo of the lead, or off")
     p.add_argument("--arp-rhythm", default="beat", choices=["beat", "bar", "chord"],
                    help="how often arpeggios restart (default: every beat)")
     p.add_argument("--no-drums", action="store_true", help="leave the noise channel empty")

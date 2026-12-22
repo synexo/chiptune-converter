@@ -295,3 +295,26 @@ def melody_f0_agreement(f0_times, f0_midi, confident, lead_notes, duration):
     pc = np.round(f0_midi) % 12
     hit = sounding & (lead[idx] == pc)
     return float(hit[confident].mean()), float(sounding[confident].mean())
+
+
+def fit_to_original(notes, orig_beat_chroma, beats, top_k=4):
+    """Share of a channel's sounding time whose pitch classes are among the
+    ``top_k`` strongest pitch classes of the original (no drums) on that beat.
+
+    A reference-free check that what a channel plays belongs to the song's
+    harmony at that moment.  ``orig_beat_chroma`` comes from
+    ``librosa.util.sync(chroma, beat_frames)`` (one column per beat interval,
+    the first column being before the first beat).
+    """
+    beats = np.asarray(beats)
+    top = np.argsort(-orig_beat_chroma, axis=0)[:top_k]
+    good = tot = 0.0
+    for n in notes:
+        pcs = {(int(round(n.pitch)) + int(c)) % 12 for c in (n.chord or (0,))}
+        i0 = int(np.searchsorted(beats, n.start, side="right"))
+        i1 = int(np.searchsorted(beats, n.end - 1e-3, side="right"))
+        for i in range(i0, min(i1, orig_beat_chroma.shape[1] - 1) + 1):
+            col = set(top[:, min(i, top.shape[1] - 1)].tolist())
+            tot += 1
+            good += len(pcs & col) / len(pcs)
+    return good / tot if tot else None

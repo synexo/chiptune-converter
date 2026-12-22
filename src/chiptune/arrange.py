@@ -28,7 +28,7 @@ class ArrangeOptions:
     harmony_range: tuple = (52, 74)
     bass_range: tuple = (31, 62)
     bass_target: float = 43.0
-    harmony: str = "arp"             # 'arp' | 'echo' | 'off'
+    harmony: str = "auto"            # 'auto' | 'arp' | 'counter' | 'echo' | 'off'
     arp_rhythm: str = "beat"         # 'beat' | 'bar' | 'chord'
     arp_sevenths: bool = False       # arpeggiate 7ths too (only triads by default)
     fill_lead_from_other: bool = True
@@ -280,19 +280,88 @@ def chord_arpeggios(analysis: Analysis, grid: Grid, opts: ArrangeOptions, lead: 
     return quantize(out, grid, monophonic=True)
 
 
+def counter_line(counter: list[Note], lead: list[Note], analysis: Analysis, grid: Grid,
+                 opts: ArrangeOptions) -> list[Note]:
+    """Pulse 2 plays the accompaniment's own top line (a riff, a guitar or piano
+    part) where there is one, and chord arpeggios where there is not."""
+    lo, hi = opts.harmony_range[0], opts.lead_range[1] - 5
+    line = quantize(counter, grid, monophonic=True)
+    line = phrase_octave_fit(line, lo, hi, (lo + hi) / 2 - 2)
+    for n in line:
+        n.instrument = "counter"
+        n.velocity = 0.6 + 0.3 * n.velocity
+    arps = chord_arpeggios(analysis, grid, opts, lead)
+    return merge_harmony(line, arps, min_gap=2 * 60.0 / max(analysis.tempo, 1))
+
+
+def fit_to_song(notes: list[Note], analysis: Analysis, top_k: int = 4) -> float | None:
+    """Share of the notes' sounding beats whose pitch classes are among the
+    strongest pitch classes of the original at that beat (None if unknown)."""
+    C = analysis.beat_chroma
+    if C is None or not notes:
+        return None
+    beats = np.asarray(analysis.beats)
+    top = np.argsort(-np.asarray(C), axis=0)[:top_k]
+    good = tot = 0.0
+    for n in notes:
+        pcs = {(int(round(n.pitch)) + int(c)) % 12 for c in (n.chord or (0,))}
+        i0 = int(np.searchsorted(beats, n.start, side="right"))
+        i1 = int(np.searchsorted(beats, n.end - 1e-3, side="right"))
+        for i in range(i0, min(i1, top.shape[1] - 1) + 1):
+            tot += 1
+            good += len(pcs & set(top[:, i].tolist())) / len(pcs)
+    return good / tot if tot else None
+
+
+def auto_harmony(counter: list[Note], lead: list[Note], analysis: Analysis, grid: Grid,
+                 opts: ArrangeOptions, bars: int = 4) -> list[Note]:
+    """Choose, section by section, between the accompaniment's own line and
+    chord arpeggios: whichever fits the original harmony better there.  Riffs
+    keep their character; vague or busy accompaniment becomes clean arpeggios."""
+    arps = chord_arpeggios(analysis, grid, opts, lead)
+    if not counter:
+        return arps
+    line = quantize(counter, grid, monophonic=True)
+    lo, hi = opts.harmony_range[0], opts.lead_range[1] - 5
+    line = phrase_octave_fit(line, lo, hi, (lo + hi) / 2 - 2)
+    for n in line:
+        n.instrument = "counter"
+        n.velocity = 0.6 + 0.3 * n.velocity
+    beat = 60.0 / max(analysis.tempo, 1.0)
+    win = bars * 4 * beat
+    out = []
+    t = 0.0
+    while t < analysis.duration:
+        seg_c = [n for n in line if t <= n.start < t + win]
+        seg_a = [n for n in arps if t <= n.start < t + win]
+        fc, fa = fit_to_song(seg_c, analysis), fit_to_song(seg_a, analysis)
+        busy_enough = len(seg_c) >= bars * 2  # at least ~2 notes a bar
+        if seg_c and busy_enough and fc is not None and (fa is None or fc >= fa - 0.03):
+            out.extend(seg_c)
+        else:
+            out.extend(seg_a)
+        t += win
+    out.sort(key=lambda n: n.start)
+    for a, b in zip(out, out[1:]):
+        if b.start < a.end:
+            a.end = b.start
+    return [n for n in out if n.end - n.start > 1e-3]
+
+
 def echo_line(lead: list[Note], grid: Grid, delay_steps: int) -> list[Note]:
     d = grid.step * delay_steps
     return quantize([Note(n.start + d, n.end + d, n.pitch, n.velocity * 0.9, instrument="echo") for n in lead],
                     grid, monophonic=True)
 
 
-def merge_harmony(arps: list[Note], echo: list[Note]) -> list[Note]:
-    """Use echoes where there are no chords (and the lead is playing)."""
-    if not arps:
-        return echo
-    covered = [(n.start, n.end) for n in arps]
-    out = list(arps)
-    for n in echo:
+def merge_harmony(primary: list[Note], fallback: list[Note], min_gap: float = 0.0) -> list[Note]:
+    """Keep ``primary`` and use ``fallback`` notes only where primary is silent
+    (for at least ``min_gap`` seconds around them)."""
+    if not primary:
+        return fallback
+    covered = [(n.start - min_gap / 2, n.end + min_gap / 2) for n in primary]
+    out = list(primary)
+    for n in fallback:
         if not any(a < n.end and n.start < b for a, b in covered):
             out.append(n)
     return sorted(out, key=lambda n: n.start)
@@ -332,7 +401,11 @@ def arrange(analysis: Analysis, lines: dict, opts: ArrangeOptions | None = None)
     bass = phrase_octave_fit(bass, *opts.bass_range, opts.bass_target, gap=4.0)
 
     harmony = []
-    if opts.harmony == "arp":
+    if opts.harmony == "auto":
+        harmony = auto_harmony(lines.get("counter", []), lead, analysis, grid, opts)
+    elif opts.harmony == "counter":
+        harmony = counter_line(lines.get("counter", []), lead, analysis, grid, opts)
+    elif opts.harmony == "arp":
         arps = chord_arpeggios(analysis, grid, opts, lead)
         harmony = merge_harmony(arps, echo_line(lead, grid, opts.echo_delay_steps))
     elif opts.harmony == "echo":

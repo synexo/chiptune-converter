@@ -184,7 +184,8 @@ def _chord_templates():
 
 
 def estimate_chords(chroma_beats: np.ndarray, bass_chroma_beats: np.ndarray | None,
-                    key_tonic: int, key_mode: str, self_prob: float = 0.86):
+                    key_tonic: int, key_mode: str, self_prob: float = 0.7, sharpness: float = 25.0,
+                    key_bonus: float = 0.04, bass_weight: float = 0.5):
     """Viterbi-smoothed chord per beat. Returns list of (root_pc, quality) or None (no chord)."""
     import librosa
 
@@ -192,7 +193,7 @@ def estimate_chords(chroma_beats: np.ndarray, bass_chroma_beats: np.ndarray | No
     X = chroma_beats.copy()
     if bass_chroma_beats is not None:
         # Bass notes say a lot about chord roots.
-        X = X + 0.5 * bass_chroma_beats
+        X = X + bass_weight * bass_chroma_beats
     energy = X.sum(axis=0)
     norm = X / (np.linalg.norm(X, axis=0, keepdims=True) + 1e-9)
     sim = T @ norm  # (n_labels, n_beats)
@@ -200,7 +201,7 @@ def estimate_chords(chroma_beats: np.ndarray, bass_chroma_beats: np.ndarray | No
     # Prefer chords that belong to the key (diatonic triads) a little.
     scale = np.array([0, 2, 4, 5, 7, 9, 11]) if key_mode == "major" else np.array([0, 2, 3, 5, 7, 8, 10, 11])
     in_key = set(((key_tonic + scale) % 12).tolist())
-    prior = np.array([0.04 if all(((r + i) % 12) in in_key for i in CHORD_QUALITIES[q][:3]) else 0.0
+    prior = np.array([key_bonus if all(((r + i) % 12) in in_key for i in CHORD_QUALITIES[q][:3]) else 0.0
                       for r, q in labels])
     # Sevenths and sus chords only win when clearly better.
     complexity = np.array([0.0 if q in ("maj", "min") else -0.06 for _, q in labels])
@@ -210,7 +211,7 @@ def estimate_chords(chroma_beats: np.ndarray, bass_chroma_beats: np.ndarray | No
     silent = energy < (0.05 * np.median(energy[energy > 0]) if np.any(energy > 0) else 1)
     no_chord[0, silent] = 2.0
     score = np.vstack([score, no_chord])
-    prob = np.exp(score * 12.0)
+    prob = np.exp(score * sharpness)
     prob /= prob.sum(axis=0, keepdims=True)
     trans = librosa.sequence.transition_loop(n_states, self_prob)
     path = librosa.sequence.viterbi(prob, trans)
@@ -254,7 +255,7 @@ def analyze(mix: np.ndarray, stems: dict, tempo_hint: float | None = None) -> An
     segs = _mark_power_chords(segs, chroma_acc, edges)
     downbeats = estimate_downbeats(beats, stems, chord_seq)
     return Analysis(duration=duration, tempo=bpm, beats=beats.tolist(), downbeats=downbeats,
-                    key_tonic=tonic, key_mode=mode, tuning=tuning, chords=segs)
+                    key_tonic=tonic, key_mode=mode, tuning=tuning, chords=segs, beat_chroma=chroma_all)
 
 
 def estimate_downbeats(beats: np.ndarray, stems: dict, chord_seq, meter: int = 4) -> list:

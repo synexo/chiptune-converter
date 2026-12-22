@@ -35,6 +35,9 @@ class Analysis:
     key_mode: str = "major"              # 'major' | 'minor'
     tuning: float = 0.0                  # semitone offset of the recording vs A440
     chords: list = field(default_factory=list)  # [(start, end, root_pc, quality)]
+    # Beat-synchronous chroma of the original (no drums), 12 x (n_beats + 1);
+    # used to check that what a channel plays fits the song.  Not serialised.
+    beat_chroma: object = field(default=None, repr=False)
 
 
 @dataclass

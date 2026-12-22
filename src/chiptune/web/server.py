@@ -41,7 +41,7 @@ def _run_job(job_id: str, path: str, params: dict):
             opts = ConvertOptions(
                 preset=params.get("preset", "nes"),
                 tempo=float(params["tempo"]) if params.get("tempo") else None,
-                arrange=ArrangeOptions(harmony=params.get("harmony", "arp"),
+                arrange=ArrangeOptions(harmony=params.get("harmony", "auto"),
                                        drums=params.get("drums", "1") != "0"),
             )
             res = convert(path, opts)

@@ -103,8 +103,20 @@ def score_real(res):
     dur = an.duration
     s = {}
     harm = stems["vocals"] + stems["bass"] + stems["other"]
-    sim, excess = M.chroma_similarity(harm.mean(axis=1), res.audio[: harm.shape[0]].mean(axis=1), beats=an.beats)
+    # Compare harmony using the pitched channels only (the noise channel would
+    # just add a flat floor to every pitch class).
+    import copy
+    from chiptune.pipeline import synthesize
+    pitched = copy.deepcopy(arr)
+    pitched.channels["noise"] = []
+    y_pitched = synthesize(pitched)
+    sim, excess = M.chroma_similarity(harm.mean(axis=1), y_pitched[: harm.shape[0]].mean(axis=1), beats=an.beats)
     s["chroma_similarity"], s["chroma_excess"] = sim, excess
+    import librosa as _lr
+    from chiptune.analysis import _mono22, beat_sync_chroma
+    full = beat_sync_chroma(_mono22(harm), np.asarray(an.beats), an.tuning)
+    for chn in ("pulse1", "pulse2", "triangle"):
+        s[f"fit_{chn}"] = M.fit_to_original(ch[chn], full, an.beats)
 
     vp = T.vocal_presence(stems["vocals"], res.mix)
     s["vocal_presence"] = vp
@@ -151,6 +163,8 @@ def score_real(res):
         # how much better the cover's chroma matches the original than any wrong
         # transposition of it would (0.35 or more = clearly the same harmony)
         "harmonic_similarity": float(np.clip(excess / 0.35, 0, 1)),
+        "harmony_fit": float(np.mean([v for v in (s["fit_pulse2"], s["fit_triangle"]) if v is not None]))
+        if (s["fit_pulse2"] is not None or s["fit_triangle"] is not None) else None,
         "melody": s.get("melody_f0_acc"),
         "bass": s.get("bass_chroma_acc"),
         "drums": s["drum_onset_f1"],

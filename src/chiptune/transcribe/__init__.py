@@ -37,8 +37,10 @@ def melody_from_vocals(vocals, analysis, **kw) -> list[Note]:
     y = _22(vocals)
     times, midi, prob, rms_db = _pitch.track(y, fmin=70.0, fmax=1100.0)
     ons = _pitch.stem_onsets(y, delta=0.12)
+    params = dict(min_dur=0.05, rel_gate_db=-40.0, prob_thresh=0.05, split_semitones=0.6)
+    params.update(kw)
     return _pitch.segment(times, midi, prob, rms_db, onsets=ons, tuning=analysis.tuning,
-                          in_key=key_set(analysis.key_tonic, analysis.key_mode), **kw)
+                          in_key=key_set(analysis.key_tonic, analysis.key_mode), **params)
 
 
 def bass_line(bass, analysis, onset_thresh=0.6, voice_thresh=0.45, onset_delta=0.2) -> list[Note]:
