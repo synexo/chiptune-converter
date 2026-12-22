@@ -88,7 +88,7 @@ def convert(path: str, opts: ConvertOptions | None = None) -> Result:
     t["decode"] = time.time() - t0
 
     t0 = time.time()
-    _log(opts, "separating stems (first run downloads the Demucs model)...")
+    _log(opts, "separating stems (the first run downloads the Demucs model, about 80 MB)")
     stems = separate(mix, method=opts.separation, model=opts.demucs_model, cache=opts.cache,
                      progress=opts.verbose)
     t["separate"] = time.time() - t0
