@@ -52,3 +52,24 @@ ref["find_peaks"] = scipy.signal.find_peaks(env, height=0.5, distance=3)[0].toli
 with open(out_path, "w") as fh:
     json.dump(ref, fh)
 print("wrote", out_path, len(json.dumps(ref)) // 1024, "KB")
+
+# --- appended: pitch, tuning, chroma, viterbi ---
+f0, vf, vp = librosa.pyin(voice, fmin=70.0, fmax=1100.0, sr=SR, frame_length=2048, hop_length=256,
+                          fill_na=np.nan, center=True, max_transition_rate=36.0, switch_prob=0.02, no_trough_prob=0.01)
+ref["pyin_f0"] = [None if np.isnan(v) else round(float(v), 4) for v in f0]
+ref["pyin_voiced_prob"] = L(vp)
+ref["tuning_band_36"] = float(librosa.estimate_tuning(y=band, sr=SR, bins_per_octave=36))
+detuned = (0.5 * np.sin(2 * np.pi * 442.5 * np.arange(SR * 3) / SR) + 0.3 * np.sin(2 * np.pi * 663.0 * np.arange(SR * 3) / SR)).astype(np.float32)
+ref["tuning_detuned_36"] = float(librosa.estimate_tuning(y=detuned, sr=SR, bins_per_octave=36))
+C = librosa.feature.chroma_cqt(y=band, sr=SR, hop_length=512, tuning=0.1, n_chroma=12, bins_per_octave=36)
+ref["chroma_cqt"] = L(C.T, 5)
+import soxr
+ref["soxr_down2"] = L(librosa.resample(band, orig_sr=2, target_sr=1, res_type="soxr_hq", scale=True)[1000:3000])
+rng = np.random.default_rng(0)
+P = rng.random((6, 40)); P /= P.sum(axis=0, keepdims=True)
+ref["viterbi_in"] = L(P.T)
+ref["viterbi_out"] = librosa.sequence.viterbi(P, librosa.sequence.transition_loop(6, 0.7)).tolist()
+
+with open(out_path, "w") as fh:
+    json.dump(ref, fh)
+print("wrote", out_path, len(json.dumps(ref)) // 1024, "KB")
