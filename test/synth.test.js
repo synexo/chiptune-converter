@@ -21,3 +21,9 @@ for (const preset of ['nes', 'nes-stereo']) {
     close(R.filter((_, i) => i % 37 === 0), ref[preset].right, 2e-5, 'right');
   });
 }
+
+import { toMidi } from '../lib/export/midi.js';
+test('MIDI file is byte-identical to the Python export', () => {
+  const mid = toMidi({ channels: spec.channels, analysis: { tempo: 117.3 } });
+  assert.deepEqual(Buffer.from(mid), readFileSync(new URL('./fixtures/notes.mid', import.meta.url)));
+});
