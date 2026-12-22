@@ -1,0 +1,31 @@
+// Copy what the web build serves as plain files into web/public:
+//   - coi-serviceworker.js (cross-origin isolation on static hosts, MIT)
+//   - models/htdemucs.onnx in pieces under 100 MB + models/htdemucs.onnx.json,
+//     when the model file is found (CHIPTUNE_MODELS, ./models or the cache)
+import { copyFileSync, mkdirSync, existsSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { join, dirname } from 'node:path';
+import { findModel } from '../lib/node/index.js';
+
+const require = createRequire(import.meta.url);
+const pub = new URL('../web/public/', import.meta.url).pathname;
+mkdirSync(pub, { recursive: true });
+copyFileSync(join(dirname(require.resolve('coi-serviceworker/package.json')), 'coi-serviceworker.min.js'), join(pub, 'coi-serviceworker.js'));
+
+const name = 'htdemucs.onnx';
+const src = findModel(name);
+const dst = join(pub, 'models');
+if (src) {
+  mkdirSync(dst, { recursive: true });
+  const bytes = readFileSync(src);
+  const part = 90 * 1024 * 1024;
+  const parts = [];
+  for (let o = 0, i = 0; o < bytes.length; o += part, i++) {
+    const p = `${name}.part${i}`;
+    writeFileSync(join(dst, p), bytes.subarray(o, o + part));
+    parts.push(p);
+  }
+  if (existsSync(join(dst, name))) rmSync(join(dst, name));
+  writeFileSync(join(dst, name + '.json'), JSON.stringify({ parts, bytes: bytes.length }));
+  console.log(`model: ${src} -> ${parts.length} parts`);
+} else console.log(`note: ${name} not found; the web app will not be able to separate stems`);

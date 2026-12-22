@@ -1,0 +1,31 @@
+:root { --bg: #14121f; --panel: #1f1c30; --fg: #eeeaff; --muted: #a49fc0; --accent: #ff4f7b; --accent2: #49d6c8; --line: #393455; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.5 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+main { max-width: 860px; margin: 0 auto; padding: 24px 16px 48px; }
+h1 { font-family: "Press Start 2P", ui-monospace, monospace; letter-spacing: 1px; font-size: 26px; margin: 8px 0; color: var(--accent); }
+h2 { font-size: 18px; margin: 0 0 12px; }
+.sub, .muted { color: var(--muted); }
+.small { font-size: 14px; }
+section { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px; margin: 16px 0; }
+.drop { text-align: center; border-style: dashed; padding: 28px 16px; }
+.drop.over { border-color: var(--accent2); }
+button, select, input { font: inherit; color: inherit; }
+button { background: #2c2845; border: 1px solid var(--line); border-radius: 8px; padding: 8px 14px; cursor: pointer; }
+button:hover { border-color: var(--accent2); }
+button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+button:disabled { opacity: .45; cursor: default; }
+select, input[type=number] { background: #2c2845; border: 1px solid var(--line); border-radius: 6px; padding: 4px 6px; }
+input[type=number] { width: 5.5em; }
+.progress { height: 10px; background: #2c2845; border-radius: 5px; overflow: hidden; margin: 10px 0 6px; }
+#bar { height: 100%; width: 0; background: linear-gradient(90deg, var(--accent), var(--accent2)); transition: width .2s; }
+audio { width: 100%; margin-bottom: 10px; }
+.downloads { display: flex; gap: 10px; flex-wrap: wrap; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px 16px; margin-bottom: 14px; }
+.grid label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; color: var(--muted); }
+.grid label.check { flex-direction: row; align-items: center; color: var(--fg); }
+.sliders { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px 20px; margin-bottom: 14px; }
+.slider { display: grid; grid-template-columns: 1fr auto; font-size: 14px; color: var(--muted); }
+.slider input { grid-column: 1 / -1; accent-color: var(--accent2); }
+details { margin: 8px 0 14px; } details label { margin-right: 8px; }
+footer a { color: var(--accent2); }
+.row { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }

@@ -12,13 +12,31 @@
     "node": ">=20"
   },
   "scripts": {
-    "test": "node --test test/*.test.js"
+    "test": "node --test test/*.test.js",
+    "web:dev": "node tools/prepare_web.js && vite --config web/vite.config.js",
+    "web:build": "node tools/prepare_web.js && vite build --config web/vite.config.js",
+    "web:preview": "vite preview --config web/vite.config.js"
   },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/synexo/chiptune-converter.git"
   },
   "dependencies": {
-    "onnxruntime-node": "^1.31.1"
-  }
+    "onnxruntime-node": "^1.31.1",
+    "onnxruntime-web": "^1.31.1"
+  },
+  "devDependencies": {
+    "coi-serviceworker": "^0.1.7",
+    "playwright": "^1.66.1",
+    "spessasynth_core": "^4.4.16",
+    "vite": "^7.3.8"
+  },
+  "files": [
+    "bin",
+    "lib",
+    "models",
+    "LICENSE",
+    "THIRD_PARTY_NOTICES.md",
+    "README.md"
+  ]
 }
