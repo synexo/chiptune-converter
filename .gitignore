@@ -8,3 +8,7 @@ eval/out/
 *.wav
 *.mp3
 !docs/samples/*.mp3
+node_modules/
+web/dist/
+test/fixtures/tmp/
+*.f32

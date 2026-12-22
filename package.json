@@ -1,0 +1,14 @@
+{
+  "name": "chiptune-converter",
+  "version": "2.0.0-dev",
+  "description": "Turn any song into an NES-style 8-bit chiptune cover, from the command line or in the browser.",
+  "type": "module",
+  "license": "MIT",
+  "bin": { "chiptune": "bin/chiptune.js" },
+  "main": "lib/index.js",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  },
+  "repository": { "type": "git", "url": "git+https://github.com/synexo/chiptune-converter.git" }
+}
