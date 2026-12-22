@@ -71,6 +71,7 @@ function settings() {
     preset: $('preset').value,
     arrange: { harmony: $('harmony').value, arpRhythm: $('arpRhythm').value, subdivisions: Number($('grid').value), drums: $('drums').checked },
     tunables,
+    debug: new URLSearchParams(location.search).has('test'),
   };
 }
 
@@ -160,7 +161,7 @@ async function start(file) {
   try {
     const mix = await decode(file);
     showWork('Starting…');
-    worker.postMessage({ type: 'prepare', mix, tempo: Number($('tempo').value) || null, settings: settings() }, [mix[0].buffer, mix[1].buffer]);
+    worker.postMessage({ type: 'prepare', mix, separation: $('fast').checked ? 'hpss' : 'demucs', tempo: Number($('tempo').value) || null, settings: settings() }, [mix[0].buffer, mix[1].buffer]);
   } catch (e) {
     busy = false;
     showWork(`This file could not be decoded by your browser (${e.message}). Try an MP3 or WAV.`);
@@ -209,6 +210,7 @@ worker.onmessage = (ev) => {
     $('status').textContent = 'Done.';
     $('result').hidden = false;
     $('renderNote').textContent = `Notes: ${Object.entries(m.counts).map(([k, v]) => `${k} ${v}`).join(', ')}. Sound settings update in about ${Math.max(1, Math.round(m.ms / 1000))} s.`;
+    if (m.arrangement) window.__chiptuneResult = { arrangement: JSON.parse(m.arrangement), counts: m.counts };
     haveResult = true;
     busy = false;
     if (renderQueued) { renderQueued = false; scheduleRender(); }

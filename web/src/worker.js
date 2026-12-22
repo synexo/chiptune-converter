@@ -6,7 +6,7 @@ import * as ort from 'onnxruntime-web/webgpu';
 import wasmUrl from 'onnxruntime-web/ort-wasm-simd-threaded.jsep.wasm?url';
 import basicPitchUrl from '../../models/basic_pitch_nmp.onnx?url';
 import { setRuntime } from '../../lib/models/runtime.js';
-import { prepare, render, describe } from '../../lib/pipeline.js';
+import { prepare, render, describe, arrangementToJson } from '../../lib/pipeline.js';
 import { encodeWav } from '../../lib/audio/wav.js';
 import { lameEncode } from '../../lib/audio/lame.js';
 import { decodeAudio } from '../../lib/audio/decode.js';
@@ -52,6 +52,7 @@ async function doRender(settings) {
   const res = render(prep, settings);
   const wav = encodeWav(res.audio, res.sampleRate);
   const out = { type: 'rendered', id, wav: wav.buffer, midi: res.midi.buffer, ms: performance.now() - t0, counts: Object.fromEntries(Object.entries(res.arrangement.channels).map(([k, v]) => [k, v.length])) };
+  if (settings.debug) out.arrangement = arrangementToJson(res.arrangement);
   post(out, [out.wav, out.midi]);
   // MP3 right after, unless a newer render has started in the meantime
   await new Promise((r) => setTimeout(r, 0));
