@@ -1,0 +1,54 @@
+[build-system]
+requires = ["setuptools>=77", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "chiptune-converter"
+dynamic = ["version"]
+description = "Turn any song into an NES-style 8-bit chiptune cover (source separation + transcription + 2A03 synthesis)."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE", "THIRD_PARTY_NOTICES.md"]
+requires-python = ">=3.10"
+authors = [{ name = "chiptune-converter contributors" }]
+keywords = ["chiptune", "8-bit", "nes", "2a03", "music", "audio", "midi", "transcription", "demucs"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Operating System :: OS Independent",
+  "Topic :: Multimedia :: Sound/Audio :: Conversion",
+  "Topic :: Multimedia :: Sound/Audio :: Sound Synthesis",
+]
+dependencies = [
+  "numpy>=1.22",
+  "scipy>=1.8",
+  "librosa>=0.10",
+  "soundfile>=0.12",
+  "onnxruntime>=1.15",
+  "pretty_midi>=0.2.10",
+]
+
+[project.optional-dependencies]
+# Demucs source separation: much better covers. Pulls in PyTorch.
+demucs = ["demucs>=4.0.1", "torch>=2.0", "torchaudio>=2.0"]
+# Only needed to run the evaluation suite in eval/.
+eval = ["mir_eval>=0.7", "tinysoundfont>=0.3.6", "matplotlib"]
+dev = ["pytest>=7", "mir_eval>=0.7"]
+
+[project.scripts]
+chiptune = "chiptune.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/synexo/chiptune-converter"
+
+[tool.setuptools.dynamic]
+version = { attr = "chiptune.__version__" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+"chiptune.models" = ["*.onnx"]
+"chiptune.web" = ["*.html"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>chiptune-converter</title>
+<style>
+  :root { --bg:#0f0f1a; --panel:#1a1a2e; --fg:#e8e8f0; --dim:#9a9ab0; --acc:#ffcc33; --acc2:#5ce1e6; }
+  * { box-sizing: border-box; }
+  body { margin:0; font: 15px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background:var(--bg); color:var(--fg); }
+  main { max-width: 720px; margin: 40px auto; padding: 0 20px; }
+  h1 { font-size: 26px; letter-spacing: 2px; margin: 0 0 4px; color: var(--acc); }
+  p.sub { margin: 0 0 24px; color: var(--dim); }
+  .panel { background: var(--panel); border: 2px solid #2c2c4a; border-radius: 6px; padding: 18px; margin-bottom: 18px; }
+  #drop { border: 2px dashed #44446a; border-radius: 6px; padding: 34px; text-align: center; cursor: pointer; }
+  #drop.over { border-color: var(--acc2); color: var(--acc2); }
+  label { display: inline-block; margin: 10px 16px 0 0; color: var(--dim); }
+  select, input[type=number] { background:#10101c; color:var(--fg); border:1px solid #44446a; border-radius:4px; padding:4px 6px; font:inherit; }
+  button { background: var(--acc); color: #111; border: 0; padding: 10px 18px; font: inherit; font-weight: bold; border-radius: 4px; cursor: pointer; margin-top: 14px; }
+  button:disabled { opacity: .4; cursor: default; }
+  #status { color: var(--acc2); min-height: 1.5em; }
+  audio { width: 100%; margin-top: 10px; }
+  a { color: var(--acc2); }
+  .chan { display:flex; gap:10px; margin:4px 0; } .chan b { width: 160px; font-weight: normal; color: var(--dim); }
+  .bar { height: 12px; background: var(--acc); align-self: center; }
+</style>
+</head>
+<body>
+<main>
+  <h1>&#9654; CHIPTUNE-CONVERTER</h1>
+  <p class="sub">Any song in, an 8-bit NES-style cover out. Runs entirely on this computer.</p>
+
+  <div class="panel">
+    <div id="drop">Drop an audio file here, or click to choose one<br><small id="fname"></small></div>
+    <input type="file" id="file" accept="audio/*,.mp3,.wav,.flac,.ogg,.m4a" hidden>
+    <div>
+      <label>Sound <select id="preset"><option value="nes">NES (mono)</option><option value="nes-stereo">NES (stereo)</option></select></label>
+      <label>Pulse 2 <select id="harmony"><option value="auto">auto (riffs + arpeggios)</option><option value="arp">chord arpeggios</option><option value="echo">echo of the melody</option><option value="off">off</option></select></label>
+      <label>Drums <select id="drums"><option value="1">on</option><option value="0">off</option></select></label>
+      <label>Tempo <input type="number" id="tempo" min="40" max="240" placeholder="auto" style="width:70px"></label>
+    </div>
+    <button id="go" disabled>Convert</button>
+    <div id="status"></div>
+  </div>
+
+  <div class="panel" id="result" hidden>
+    <div id="info"></div>
+    <audio id="player" controls></audio>
+    <p><a id="dlwav" download>Download WAV</a> &nbsp; <a id="dlmid" download>Download MIDI</a></p>
+  </div>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+let file = null;
+const drop = $('drop');
+drop.onclick = () => $('file').click();
+$('file').onchange = (e) => pick(e.target.files[0]);
+drop.ondragover = (e) => { e.preventDefault(); drop.classList.add('over'); };
+drop.ondragleave = () => drop.classList.remove('over');
+drop.ondrop = (e) => { e.preventDefault(); drop.classList.remove('over'); pick(e.dataTransfer.files[0]); };
+function pick(f) { if (!f) return; file = f; $('fname').textContent = f.name; $('go').disabled = false; }
+
+$('go').onclick = async () => {
+  if (!file) return;
+  $('go').disabled = true; $('result').hidden = true;
+  $('status').textContent = 'Uploading…';
+  const q = new URLSearchParams({ name: file.name, preset: $('preset').value, harmony: $('harmony').value,
+                                  drums: $('drums').value, tempo: $('tempo').value });
+  try {
+    const r = await fetch('/convert?' + q, { method: 'POST', body: file });
+    const { job, error } = await r.json();
+    if (!job) throw new Error(error || 'upload failed');
+    const t0 = Date.now();
+    for (;;) {
+      await new Promise((res) => setTimeout(res, 1000));
+      const s = await (await fetch('/status/' + job)).json();
+      const secs = Math.round((Date.now() - t0) / 1000);
+      if (s.status === 'done') { show(job, s.info); break; }
+      if (s.status === 'error') throw new Error(s.error);
+      $('status').textContent = (s.status === 'queued' ? 'Waiting for the previous song… ' : 'Separating, transcribing and arranging… ') + secs + 's'
+        + (secs > 20 ? ' (the first run also downloads the separation model)' : '');
+    }
+  } catch (e) { $('status').textContent = 'Error: ' + e.message; }
+  $('go').disabled = false;
+};
+
+function show(job, info) {
+  $('status').textContent = 'Done!';
+  $('player').src = '/wav/' + job;
+  $('dlwav').href = '/wav/' + job; $('dlmid').href = '/mid/' + job;
+  const labels = { pulse1: 'Pulse 1 · melody', pulse2: 'Pulse 2 · harmony', triangle: 'Triangle · bass', noise: 'Noise · drums' };
+  const max = Math.max(1, ...Object.values(info.notes));
+  $('info').innerHTML = `<p>${info.tempo} BPM · ${info.key}</p>` + Object.entries(info.notes).map(([k, n]) =>
+    `<div class="chan"><b>${labels[k] || k}</b><span class="bar" style="width:${Math.round(240 * n / max)}px"></span><span>${n}</span></div>`).join('');
+  $('result').hidden = false;
+}
+</script>
+</body>
+</html>
