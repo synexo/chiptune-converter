@@ -27,3 +27,20 @@ test('MIDI file is byte-identical to the Python export', () => {
   const mid = toMidi({ channels: spec.channels, analysis: { tempo: 117.3 } });
   assert.deepEqual(Buffer.from(mid), readFileSync(new URL('./fixtures/notes.mid', import.meta.url)));
 });
+
+import { PRESETS } from '../lib/synth/presets.js';
+import { applyTunables } from '../lib/tunables.js';
+test('every preset renders clean, non-silent audio', () => {
+  for (const name of Object.keys(PRESETS)) {
+    const [L, R] = synthesize({ channels: spec.channels, analysis: { duration: spec.duration } }, name);
+    let s = 0, pk = 0;
+    for (let i = 0; i < L.length; i++) { s += L[i] * L[i] + R[i] * R[i]; pk = Math.max(pk, Math.abs(L[i]), Math.abs(R[i])); }
+    const rms = Math.sqrt(s / (2 * L.length));
+    assert.ok(rms > 0.1 && pk <= 0.95 + 1e-6 && Number.isFinite(rms), `${name}: rms ${rms}, peak ${pk}`);
+  }
+});
+test('default tunables leave the preset unchanged', () => {
+  const a = synthesize({ channels: spec.channels, analysis: { duration: spec.duration } }, 'nes');
+  const b = synthesize({ channels: spec.channels, analysis: { duration: spec.duration } }, applyTunables(getPreset('nes'), {}));
+  assert.deepEqual(Array.from(a[0].subarray(0, 5000)), Array.from(b[0].subarray(0, 5000)));
+});
