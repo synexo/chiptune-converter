@@ -1,108 +1,155 @@
 # chiptune-converter
 
-Turn any song into an 8-bit, NES-style chiptune cover.
+Turn any song into an 8-bit chiptune cover, played on an emulated NES (or Game
+Boy) sound chip.
 
-Give it an MP3 (or WAV, FLAC, OGG, M4A…) and it gives you back the same song
-played on an emulated Nintendo Entertainment System sound chip: the vocal melody
-on a pulse wave, the chords as fast arpeggios or the song's own riff on the
-second pulse wave, the bass line on the triangle wave and the drums on the noise
-channel. You also get a MIDI file of the arrangement.
+Give it an MP3 (or WAV, FLAC, OGG…) and it gives you back the same song: the
+vocal melody on a pulse wave, the chords as fast arpeggios or the song's own
+riff on the second pulse wave, the bass line on the triangle wave and the drums
+on the noise channel. You also get a MIDI file of the arrangement.
+
+**[Try it in your browser](https://synexo.github.io/chiptune-converter/)**,
+or use the command line:
 
 ```
 chiptune song.mp3
 # -> song_chiptune.mp3 and song_chiptune.mid
 ```
 
-Everything runs locally on your computer. No account, no upload.
+Everything runs on your own computer, in the browser or in Node. Nothing is
+uploaded.
 
-## Install
+## In the browser
 
-Python 3.10 or newer. [FFmpeg](https://ffmpeg.org/) is recommended (needed to
-read MP3/M4A reliably and to write MP3).
+Open the [demo](https://synexo.github.io/chiptune-converter/) and drop a song
+on it. It converts straight away; then you can listen, download the MP3, MIDI
+or WAV, and change the sound (sound set, what the second pulse channel plays,
+channel levels, vibrato, arpeggio speed, duty cycles, stereo width). Sound
+changes re-render in a few seconds because the separated parts stay in memory.
+
+The first conversion downloads the Demucs separation model (about 170 MB) once;
+the browser caches it. It uses the GPU through WebGPU when the browser offers
+it, otherwise all CPU cores. A 4-minute song takes a few minutes. **Fast
+mode** skips the model with a much rougher separation (and no vocal melody).
+
+Run the web app locally:
 
 ```bash
-pip install "chiptune-converter[demucs] @ git+https://github.com/synexo/chiptune-converter"
+npm install
+npm run web:dev        # http://localhost:5173
 ```
 
-The `[demucs]` extra installs [Demucs](https://github.com/facebookresearch/demucs)
-and PyTorch, which split the song into vocals, bass, drums and other
-instruments. It is what makes the covers sound like the original, so install
-it unless you really cannot. The first conversion downloads the Demucs model
-(about 80 MB) once.
+## Command line
 
-Without the extra, a much rougher built-in separation is used.
+Node.js 20 or newer.
 
-## Use it
+```bash
+npm install -g github:synexo/chiptune-converter
+```
+
+The Demucs model is not in the repository (it is 170 MB). Export it once from
+Meta's published weights (needs Python with `torch`, `demucs` and `onnx`) and
+put it in `~/.cache/chiptune-converter/models/`, or in a folder named by
+`$CHIPTUNE_MODELS`:
+
+```bash
+python tools/export_demucs_onnx.py ~/.cache/chiptune-converter/models/htdemucs.onnx
+```
+
+Then:
 
 ```bash
 chiptune song.mp3                          # song_chiptune.mp3 + song_chiptune.mid
 chiptune song.mp3 -o cover.wav             # choose the output file / format
-chiptune song.mp3 --preset nes-stereo      # gentle stereo spread for headphones
+chiptune song.mp3 --preset gameboy         # another sound set (see below)
 chiptune song.mp3 --start 30 --duration 60 # only convert one minute
 chiptune song.mp3 --tempo 128              # override the detected tempo
 chiptune song.mp3 --harmony arp            # pulse 2: always chord arpeggios
+chiptune song.mp3 --lead-volume 1.2 --vibrato 0.5 --arp-speed 1
 chiptune song.mp3 --json notes.json        # dump the arrangement (notes, chords, tempo, key)
 chiptune song.mp3 --stems stems/           # also save the separated stems
+chiptune song.mp3 --separation hpss        # no model: fast, rough
 chiptune --help                            # all options
 ```
 
-Or use the local web page: drop a file in, listen, download.
+WAV, MP3, FLAC, Ogg Vorbis and Opus are read directly; other formats (M4A/AAC,
+…) need [FFmpeg](https://ffmpeg.org/) on the PATH. Separated stems are cached,
+so converting the same song again with other options is quick.
 
-```bash
-chiptune serve        # opens http://127.0.0.1:8765
-```
+### Sound sets
 
-A 4-minute song takes roughly 2-4 minutes on a 4-core laptop CPU (much less
-with a GPU). Separated stems are cached, so converting the same song again with
-different options is quick.
+| `--preset` | Sound |
+|---|---|
+| `nes` (default) | NES/Famicom 2A03: two pulse channels, triangle, noise |
+| `nes-stereo` | the same, gently spread for headphones |
+| `nes-soft` | rounder 50 % pulses, gentler vibrato and drums |
+| `nes-bright` | thin 12.5 % pulses, fastest arpeggios, punchier drums |
+| `nes-frontloader` | the NES-001 console's thinner output stage |
+| `gameboy` | Game Boy: two pulse channels, the wave channel (triangle) and noise |
+| `gameboy-stereo` | Game Boy with its channels panned |
+| `gameboy-sawbass` | Game Boy with a saw-wave bass |
+
+Sound settings (all default to the preset as it is): `--lead-volume`,
+`--harmony-volume`, `--bass-volume`, `--drums-volume`, `--vibrato`,
+`--arp-speed`, `--lead-duty`, `--harmony-duty`, `--stereo-width`.
 
 ## How it works
 
 ```
-decode ─► separate (Demucs) ─► analyse ─► transcribe ─► arrange ─► 2A03 synth ─► MP3/WAV + MIDI
-          vocals/bass/         tuning,     melody,      4 NES       (emulated
-          drums/other          tempo,      bass,        channels    NES APU)
-                               beats,      riffs,
+decode ─► separate (Demucs) ─► analyse ─► transcribe ─► arrange ─► chip synth ─► MP3/WAV + MIDI
+          vocals/bass/         tuning,     melody,      4 chip      (emulated
+          drums/other          tempo,      bass,        channels    NES APU or
+                               beats,      riffs,                   Game Boy)
                                key,        drums
                                chords
 ```
 
-* **Separation**: Demucs v4 (`htdemucs`) splits the mix into vocals, bass,
-  drums and other.
+* **Separation**: Demucs v4 (`htdemucs`, by Meta, MIT) splits the mix into
+  vocals, bass, drums and other. It runs as ONNX
+  (`tools/export_demucs_onnx.py`) with ONNX Runtime; the STFT around the
+  network and the overlapping 7.8 s segments follow Demucs exactly.
 * **Analysis**: tuning offset, tempo (choosing between half/double/dotted
   readings), a beat grid that follows tempo drift, downbeats, key, and chords
-  per beat (template matching smoothed with a Viterbi pass, plus power-chord
-  detection).
+  per beat (constant-Q chroma, template matching smoothed with a Viterbi pass,
+  plus power-chord detection).
 * **Transcription**:
   * the vocal melody with pYIN pitch tracking on the vocal stem, segmented into
     notes at onsets and real pitch changes (vibrato and scoops stay inside one
     note);
   * the bass line with [Basic Pitch](https://github.com/spotify/basic-pitch)
-    (bundled, run with ONNX Runtime) decoded as one low line, re-articulated at
+    (Spotify, Apache-2.0, bundled) decoded as one low line, re-articulated at
     the bass stem's onsets so repeated notes stay separate;
   * the accompaniment's top line (riffs, piano or guitar parts, and the lead
     instrument in instrumentals) with Basic Pitch, keeping notes above the local
     accompaniment and dropping overtones;
   * drums by band-wise spectral flux on the drum stem: kick, snare, hi-hat,
     crash.
-* **Arrangement** for the four NES channels:
+* **Arrangement** for the four channels:
   * **Pulse 1**: the vocal melody; where nobody sings for a while, the main
-    instrumental line takes over. Moved by whole octaves into a good pulse-wave
-    range, phrase by phrase.
+    instrumental line takes over. Moved by whole octaves into a good range,
+    phrase by phrase.
   * **Pulse 2**: section by section, either the song's own accompaniment line or
     chord arpeggios, whichever fits the original harmony better there.
-  * **Triangle**: the bass line.
+  * **Triangle** (Game Boy: wave channel): the bass line.
   * **Noise**: the drums. With one noise channel, simultaneous hits keep the most
     important one (snare > kick > crash > hi-hat).
   * Everything is snapped to a 16th-note grid built from the detected beats.
-* **Synthesis**: a vectorised emulation of the NES 2A03 APU: the real duty
-  cycles, 11-bit pitch timers, the triangle's 4-bit staircase, the 15-bit noise
-  LFSR in both modes, the non-linear DAC mixer and the console's output
-  filters, driven at 60 Hz by a small FamiTracker-style instrument driver
-  (volume/duty envelopes, arpeggios, vibrato, pitch slides). Rendering is
-  oversampled and anti-aliased.
+* **Synthesis**: an emulation of the NES 2A03 APU (duty cycles, 11-bit pitch
+  timers, the triangle's 4-bit staircase, the 15-bit noise LFSR in both modes,
+  the non-linear DAC mixer and the console's output filters), or of the Game
+  Boy's pulse, wave and noise channels, driven at 60 Hz by a small
+  FamiTracker-style instrument driver (volume/duty envelopes, arpeggios,
+  vibrato, pitch slides). Rendering is oversampled and anti-aliased.
 
-Everything lives in `src/chiptune/`; the pipeline is in `pipeline.py`.
+The code is plain JavaScript (ES modules) shared by both front ends:
+
+| Folder | What |
+|---|---|
+| `lib/` | the converter: `dsp/` (FFT, STFT, onsets, beat tracking, CQT, pYIN, resampling), `analysis.js`, `transcribe/`, `arrange.js`, `synth/`, `export/midi.js`, `separation/`, `pipeline.js`, `tunables.js` |
+| `lib/node/`, `bin/` | the Node host (ONNX Runtime for Node, files, stem cache) and the CLI |
+| `web/` | the browser app (Vite; the converter runs in a Web Worker with onnxruntime-web) |
+| `eval/` | the scoring tools and test sets |
+| `tools/` | the Demucs ONNX export, web build helpers and comparison scripts |
 
 ## How good is it? (testing)
 
@@ -110,31 +157,18 @@ There is no single number for "a great chiptune cover", so the converter is
 tested two ways. Details, per-song tables and how to rerun everything are in
 [`docs/EVALUATION.md`](docs/EVALUATION.md).
 
-1. **Ground-truth songs.** `eval/synthsongs.py` generates 14 band-style songs
-   in different genres (pop, rock, metal, EDM, hip-hop, jazz, funk, reggae,
-   ballad, folk, waltz, bossa nova, blues), renders them with a General MIDI
-   SoundFont, reverb and humanised timing, and keeps the notes that made them.
-   The converter's melody, bass, chords, drums, tempo and key are then scored
-   exactly against those notes.
+1. **Ground-truth songs.** `eval/synthsongs.js` generates 14 band-style songs
+   in different genres, renders them with a General MIDI SoundFont, reverb and
+   humanised timing, and keeps the notes that made them. The converter's
+   melody, bass, chords, drums, tempo and key are then scored exactly.
 2. **Real recordings.** 22 Creative Commons and public-domain recordings in 18
-   genres (`eval/REAL_SONGS.md`, downloaded by `eval/fetch_real.py`) are scored
+   genres (`eval/REAL_SONGS.md`, downloaded by `eval/fetch_real.js`) are scored
    without ground truth: how closely the cover's harmony matches the original,
-   whether each channel's notes belong to the original's harmony at that
-   moment, how closely the lead follows the sung pitch, bass and drum agreement
-   with the separated stems, rhythm, and listening checks such as clipping.
+   whether each channel's notes fit the original's harmony at that moment, how
+   closely the lead follows the sung pitch, bass and drum agreement with the
+   separated stems, rhythm, and listening checks such as clipping.
 
-Latest results (version 1.0.0):
-
-| Test set | Score (0-100) | Highlights |
-|---|---|---|
-| 14 ground-truth songs | **82.6** | bass note F1 0.91, chord root 0.92, drum hits 0.93, tempo 0.93 |
-| 22 real recordings | **80.8** | lead plays the sung pitch 82 % of the time, harmony fit 0.78 / 0.95 (pulse 2 / triangle), no clipping |
-
-Strongest on songs with a clear lead: pop, rock, indie, folk, soul, punk,
-hip-hop and vocal jazz (84-98). Weakest (64-72) on instrumental funk and
-electronic music, dense metal, string orchestra and a sparse acoustic reggae
-track, and on odd metres. Per-song tables are in
-[`docs/EVALUATION.md`](docs/EVALUATION.md).
+RESULTS_TABLE
 
 ## Limitations
 
@@ -144,30 +178,32 @@ track, and on odd metres. Per-song tables are in
   works, but it is not a melody.
 * Songs that change tempo abruptly or use odd meters can lose the beat grid
   for a while; `--tempo` helps when the detected tempo is off by a factor.
-* Only the standard 2A03 channels are used (no DPCM samples, no expansion
-  chips), on purpose.
+* Only the standard chip channels are used (no DPCM samples, no expansion
+  chips).
+* The browser's ONNX Runtime can round a few values differently from the Node
+  one, so now and then a borderline note comes out differently in the browser.
 
 ## Development
 
 ```bash
-pip install -e ".[demucs,eval,dev]"
-pytest
-python eval/synthsongs.py --sf2 GeneralUser-GS.sf2 --out eval/data/synthetic
-python eval/fetch_real.py --out eval/data/real
-python eval/run_eval.py synthetic --data eval/data/synthetic
-python eval/run_eval.py real --data eval/data/real
+npm install
+npm test                                          # unit tests against librosa/SciPy reference values
+node eval/synthsongs.js --sf2 GeneralUser-GS.sf2 --out eval/data/synthetic
+node eval/fetch_real.js --out eval/data/real
+node eval/run_eval.js synthetic --data eval/data/synthetic
+node eval/run_eval.js real --data eval/data/real
+npm run web:build                                  # web/dist, as published on GitHub Pages
 ```
 
-The earlier browser prototype (Vite + Basic Pitch + demucs-web) was replaced by
-this Python implementation because the quality tools and the batch testing that
-tuned it need it; `chiptune serve` gives the same drop-a-file experience in the
-browser.
+The reference values in `test/fixtures/` were made with the original Python
+implementation and librosa (`test/python/`); the JavaScript port reproduces
+them.
 
 ## License
 
-MIT, see [`LICENSE`](LICENSE). It bundles Spotify's Basic Pitch model and
-decoding code under the Apache License 2.0; see
-[`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) for that and for the licences
-of the libraries it uses. Covers you make of other people's songs are
-derivative works of those songs: their licence, not this tool's, decides what
-you may do with them.
+MIT, see [`LICENSE`](LICENSE). The project bundles Spotify's Basic Pitch model
+(Apache-2.0) and uses, unmodified, lamejs and codec-parser (LGPL-3.0) and the
+mpg123-based MP3 decoder (LGPL-2.1); see
+[`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) for these and every other
+library. Covers you make of other people's songs are derivative works of those
+songs: their licence, not this tool's, decides what you may do with them.
