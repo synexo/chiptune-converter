@@ -1,0 +1,10 @@
+__pycache__/
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+eval/data/
+eval/out/
+*.wav
+*.mp3
+!docs/samples/*.mp3
