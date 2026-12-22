@@ -5,7 +5,7 @@ Demucs `htdemucs`, CPU).
 
 ## 1. Ground-truth songs (synthetic)
 
-`eval/synthsongs.py` builds 14 short songs from genre recipes: a chord
+`eval/synthsongs.js` builds 14 short songs from genre recipes: a chord
 progression, a lead melody (made from chord tones and scale steps in repeated
 motifs), a comping part, a bass pattern and a drum groove typical of the genre,
 with swing where the genre has it. They are rendered with the GeneralUser GS
@@ -58,7 +58,7 @@ picks a related but wrong tempo.
 ## 2. Real recordings
 
 22 openly licensed recordings in 18 genres (`eval/REAL_SONGS.md`), 60-second
-excerpts, fetched by `eval/fetch_real.py` (which checks each licence on the
+excerpts, fetched by `eval/fetch_real.js` (which checks each licence on the
 source before using a file). There is no ground truth, so the scores compare
 the cover with the original audio and with its separated stems:
 
@@ -131,13 +131,15 @@ Overall: ground-truth score 73.7 → 82.6 during tuning.
 ## Reproduce
 
 ```bash
-pip install -e ".[demucs,eval,dev]"
+npm ci
 curl -LO https://raw.githubusercontent.com/mrbumpy409/GeneralUser-GS/main/GeneralUser-GS.sf2
-python eval/synthsongs.py --sf2 GeneralUser-GS.sf2 --out eval/data/synthetic
-python eval/fetch_real.py --out eval/data/real
-python eval/run_eval.py synthetic --data eval/data/synthetic --out eval/out
-python eval/run_eval.py real --data eval/data/real --out eval/out   # also writes the covers as MP3
+node eval/synthsongs.js --sf2 GeneralUser-GS.sf2 --out eval/data/synthetic
+node eval/fetch_real.js --out eval/data/real
+node eval/run_eval.js synthetic --data eval/data/synthetic --out eval/out
+node eval/run_eval.js real --data eval/data/real --out eval/out   # also writes the covers as MP3
 ```
 
-Expect about 15 minutes for the synthetic set and 45 for the real set on a
-4-core CPU.
+The Demucs model (`htdemucs.onnx`) is not in the repository. Export it once
+with `python tools/export_demucs_onnx.py` (needs PyTorch and `demucs`), or set
+`CHIPTUNE_MODELS` to a folder that has it. Expect about 15 minutes for the
+synthetic set and 45 for the real set on a 4-core CPU.

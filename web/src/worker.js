@@ -36,7 +36,11 @@ async function setup() {
     }),
   });
 }
-const ready = setup().then(() => post({ type: 'ready', backend, threads: ort.env.wasm.numThreads, isolated: self.crossOriginIsolated }));
+// ONNX Runtime's worker threads load this same bundled script (named
+// "em-pthread"). They must run only ONNX Runtime's own code, so the
+// converter's setup and message handler are skipped there.
+const IS_ORT_THREAD = typeof self.name === 'string' && self.name.startsWith('em-pthread');
+const ready = IS_ORT_THREAD ? null : setup().then(() => post({ type: 'ready', backend, threads: ort.env.wasm.numThreads, isolated: self.crossOriginIsolated }));
 
 function post(msg, transfer = []) { self.postMessage(msg, transfer); }
 
@@ -61,7 +65,7 @@ async function doRender(settings) {
   if (id === renderId) post({ type: 'mp3', id, mp3: mp3.buffer }, [mp3.buffer]);
 }
 
-self.onmessage = async (ev) => {
+const onMessage = async (ev) => {
   const m = ev.data;
   try {
     await ready;
@@ -94,3 +98,4 @@ self.onmessage = async (ev) => {
     post({ type: 'error', message: String(e && e.message ? e.message : e) });
   }
 };
+if (!IS_ORT_THREAD) self.onmessage = onMessage;
