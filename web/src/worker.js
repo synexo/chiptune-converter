@@ -30,7 +30,9 @@ async function setup() {
       return loadModel(MODEL_BASE, name, (f) => post({ type: 'progress', stage: 'download', progress: f }));
     },
     sessionOptions: (name) => ({
-      executionProviders: name === DEMUCS_MODEL && backend === 'webgpu' ? ['webgpu', 'wasm'] : ['wasm'],
+      // Demucs has fixed input shapes, so exact-size buffer reuse ('simple') needs
+      // less GPU memory than ONNX Runtime's default size buckets.
+      executionProviders: name === DEMUCS_MODEL && backend === 'webgpu' ? [{ name: 'webgpu', storageBufferCacheMode: 'simple' }, 'wasm'] : ['wasm'],
       graphOptimizationLevel: 'all',
     }),
     // The GPU can drop out mid-song (out of memory, or the system resets a GPU
