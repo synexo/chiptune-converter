@@ -2,6 +2,7 @@
 //
 //   node eval/run_eval.js synthetic --data eval/data/synthetic --out eval/out
 //   node eval/run_eval.js real --data eval/data/real --out eval/out
+//   add --diagnose for the per-channel report (eval/diagnose.js) of every song
 //
 // Writes one JSON per song, summary_<set>.md/.json and (unless --no-audio) the covers.
 
@@ -144,14 +145,15 @@ function summary(rows, which, out) {
 async function main() {
   const { values: a, positionals } = parseArgs({ allowPositionals: true, options: {
     data: { type: 'string' }, out: { type: 'string', default: 'eval/out' }, only: { type: 'string', multiple: true },
-    separation: { type: 'string', default: 'demucs' }, 'no-audio': { type: 'boolean' }, tag: { type: 'string', default: '' }, 'no-cache': { type: 'boolean' },
+    separation: { type: 'string', default: 'demucs' }, 'no-audio': { type: 'boolean' }, diagnose: { type: 'boolean' }, tag: { type: 'string', default: '' }, 'no-cache': { type: 'boolean' },
   } });
   const which = positionals[0];
   if (!['synthetic', 'real'].includes(which) || !a.data) { console.error('usage: node eval/run_eval.js synthetic|real --data DIR [--out DIR]'); process.exit(2); }
   await setupNode();
   mkdirSync(a.out, { recursive: true });
   const files = readdirSync(a.data).filter((f) => ['.wav', '.mp3', '.ogg', '.flac'].includes(extname(f))).sort();
-  const rows = [];
+  const D = a.diagnose ? await import('./diagnose.js') : null; // loaded lazily: diagnose.js imports this file
+  const rows = [], diags = [];
   for (const f of files) {
     const name = basename(f, extname(f));
     if (a.only && !a.only.includes(name)) continue;
@@ -170,10 +172,20 @@ async function main() {
     s.seconds = (Date.now() - t0) / 1000;
     rows.push(s);
     writeFileSync(join(a.out, `${which}_${name}.json`), JSON.stringify(s, null, 1));
+    if (a.diagnose) {
+      const d = D.diagnose(res);
+      diags.push({ name, diag: d });
+      writeFileSync(join(a.out, `diagnose_${name}.json`), JSON.stringify(d, null, 1));
+    }
     if (!a["no-audio"]) await saveAudio(join(a.out, `${name}${a.tag}.mp3`), res.audio);
     console.log(`${name.padEnd(32)} ${(s.genre || '').padEnd(16)} score ${s.score.toFixed(1).padStart(5)}  ` + Object.entries(s.parts).filter(([, v]) => v !== null && v !== undefined).map(([k, v]) => `${k}=${v.toFixed(2)}`).join(' '));
   }
   if (rows.length) summary(rows, which, a.out);
+  if (diags.length) {
+    const md = D.diagnoseTable(diags);
+    writeFileSync(join(a.out, `diagnose_${which}.md`), md + '\n');
+    console.log('\n' + md);
+  }
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) await main();
