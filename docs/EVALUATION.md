@@ -160,6 +160,40 @@ Chromium and checks that it gives the same notes as Node.
 
 Overall: ground-truth score 73.7 → 82.6 during tuning of version 1 (Python).
 
+## 5. Diagnosing a cover
+
+Scores say how good a cover is; `eval/diagnose.js` says which channel is at
+fault. It works on any song, since it compares each chip channel with the
+separated part it carries (pulse 1 with the vocals, pulse 2 with the
+accompaniment, the triangle with the bass, noise with the drums), beat by beat:
+
+| Column | What it shows |
+|---|---|
+| coverage | share of the beats where the part plays that the channel also plays |
+| inTop3 | share of the channel's notes among the part's 3 strongest pitch classes on that beat |
+| mainPitch | share of beats where the channel's main pitch class is the part's strongest |
+| onTime / onTimeChance | share of note starts within 50 ms of an attack in the part, and the same with the notes moved 250 ms (what chance gives); only a clear gap between the two means something |
+| offsetMs | median distance of note starts from the nearest attack (+ = late) |
+| shortNotes, bigLeaps | lead notes under 120 ms, and steps larger than a fifth within a phrase |
+| hitsPerSec, stemOnsetsPerSec, onsetF1 | the noise channel against the drum part |
+
+```bash
+node eval/diagnose.js song.mp3 [more songs or folders] --out /tmp/diag
+node eval/run_eval.js real --data eval/data/real --diagnose   # the same table for a test set
+```
+
+How changes are made: run the report on both test sets, pick the weakest
+measure across the whole set (not one song), try a change, and rerun the
+scores and the report. A change stays only if the overall scores hold and the
+measure it targets improves. Listening notes on covers are the final check.
+
+Measures that were tried and dropped: matching lead note starts with onsets in
+the vocal part scored about the same as chance, because sung syllables have no
+clear attack, so it cannot tell good timing from bad. A whole-song comparison
+of the sound itself would mostly measure that square waves do not sound like a
+band; the harmonic-similarity score above compares notes instead, and serves
+as the overall guard.
+
 ## Reproduce
 
 ```bash
