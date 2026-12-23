@@ -51,3 +51,15 @@ test('chroma_cqt is close to librosa', () => {
 test('viterbi matches librosa', () => {
   assert.deepEqual(Array.from(viterbi(ref.viterbi_in, transitionLoop(6, 0.7))), ref.viterbi_out);
 });
+
+test('pullBackToOnsets moves a late start back to the attack, only across silence', async () => {
+  const { pullBackToOnsets } = await import('../lib/transcribe/pitch.js');
+  const { note } = await import('../lib/arrange.js');
+  const notes = [note(1.0, 1.4, 40, 0.8), note(1.55, 2.0, 43, 0.8), note(3.0, 3.5, 45, 0.8)];
+  // an attack 0.15 s before the first note; one while the first note still sounds; one 0.3 s before the third
+  const out = pullBackToOnsets(notes, [0.85, 1.38, 2.7], 0.2);
+  assert.ok(Math.abs(out[0].start - 0.85) < 1e-9, 'first note starts at its attack');
+  assert.ok(Math.abs(out[1].start - 1.55) < 1e-9, 'an onset while the previous note still sounds is not used');
+  assert.ok(Math.abs(out[2].start - 3.0) < 1e-9, 'onsets further back than the limit are ignored');
+  assert.equal(out[0].end, 1.4);
+});
