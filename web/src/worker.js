@@ -33,6 +33,15 @@ async function setup() {
       executionProviders: name === DEMUCS_MODEL && backend === 'webgpu' ? ['webgpu', 'wasm'] : ['wasm'],
       graphOptimizationLevel: 'all',
     }),
+    // The GPU can drop out mid-song (out of memory, or the system resets a GPU
+    // that takes too long). Then carry on with the CPU from the same segment.
+    onRunError: async (name, err) => {
+      if (backend !== 'webgpu' || name !== DEMUCS_MODEL) return false;
+      console.warn('WebGPU run failed, switching to the CPU:', err);
+      backend = 'wasm';
+      post({ type: 'status', text: `The GPU stopped responding; continuing on the CPU (${ort.env.wasm.numThreads} thread${ort.env.wasm.numThreads > 1 ? 's' : ''}), which is slower.` });
+      return true;
+    },
   });
 }
 // ONNX Runtime's worker threads load this same bundled script (named
