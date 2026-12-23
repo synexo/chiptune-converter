@@ -237,3 +237,30 @@ function download(kind, ext) {
 $('dlMp3').addEventListener('click', () => download('mp3', 'mp3'));
 $('dlMidi').addEventListener('click', () => download('midi', 'mid'));
 $('dlWav').addEventListener('click', () => download('wav', 'wav'));
+
+// ---------- examples (covers of openly licensed songs, with credits)
+(async () => {
+  try {
+    const r = await fetch('samples/samples.json');
+    if (!r.ok) return;
+    const list = await r.json();
+    for (const x of list) {
+      const li = document.createElement('li');
+      const head = document.createElement('div');
+      head.className = 'small';
+      const b = document.createElement('strong');
+      b.textContent = `${x.title}`;
+      head.append(b, ` by ${x.artist} (${x.genre}), ${x.excerpt}. `);
+      const src = document.createElement('a');
+      src.href = x.source_url; src.textContent = 'Original'; src.rel = 'noopener';
+      const lic = document.createElement('a');
+      lic.href = x.license_url; lic.textContent = x.license; lic.rel = 'noopener';
+      head.append(src, ', ', lic, '.');
+      const audio = document.createElement('audio');
+      audio.controls = true; audio.preload = 'none'; audio.src = `samples/${x.file}`;
+      li.append(head, audio);
+      $('exampleList').appendChild(li);
+    }
+    if (list.length) $('examples').hidden = false;
+  } catch { /* no examples on this build */ }
+})();

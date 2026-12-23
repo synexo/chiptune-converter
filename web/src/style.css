@@ -29,3 +29,7 @@ audio { width: 100%; margin-bottom: 10px; }
 details { margin: 8px 0 14px; } details label { margin-right: 8px; }
 footer a { color: var(--accent2); }
 .row { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+
+.examples { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.examples li { display: grid; gap: 4px; }
+.examples audio { width: 100%; }

@@ -19,6 +19,10 @@ chiptune song.mp3
 Everything runs on your own computer, in the browser or in Node. Nothing is
 uploaded.
 
+To hear what it does first, there are six 30-second
+[sample covers](docs/samples/) of openly licensed songs, also playable on the
+demo page.
+
 ## In the browser
 
 Open the [demo](https://synexo.github.io/chiptune-converter/) and drop a song
@@ -218,4 +222,6 @@ MIT, see [`LICENSE`](LICENSE). The project bundles Spotify's Basic Pitch model
 mpg123-based MP3 decoder (LGPL-2.1); see
 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) for these and every other
 library. Covers you make of other people's songs are derivative works of those
-songs: their licence, not this tool's, decides what you may do with them.
+songs: their licence, not this tool's, decides what you may do with them. The
+sample covers in `docs/samples/` are under the CC BY 3.0 licence of their
+original recordings; the credits are in [`docs/samples/README.md`](docs/samples/README.md).

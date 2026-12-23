@@ -1,5 +1,6 @@
 // Copy what the web build serves as plain files into web/public:
 //   - coi-serviceworker.js (cross-origin isolation on static hosts, MIT)
+//   - samples/: the sample covers and their credits from docs/samples
 //   - ort/: ONNX Runtime's WebAssembly files, served on their own so its
 //     worker threads load ONNX Runtime and not the app's bundled worker
 //   - models/htdemucs.onnx in pieces under 100 MB + models/htdemucs.onnx.json,
@@ -18,6 +19,15 @@ const ortDist = dirname(require.resolve('onnxruntime-web'));
 rmSync(join(pub, 'ort'), { recursive: true, force: true });
 mkdirSync(join(pub, 'ort'), { recursive: true });
 for (const f of ['ort-wasm-simd-threaded.asyncify.mjs', 'ort-wasm-simd-threaded.asyncify.wasm']) copyFileSync(join(ortDist, f), join(pub, 'ort', f));
+
+// sample covers with their credits (docs/samples)
+const samplesSrc = new URL('../docs/samples/', import.meta.url).pathname;
+rmSync(join(pub, 'samples'), { recursive: true, force: true });
+if (existsSync(join(samplesSrc, 'samples.json'))) {
+  mkdirSync(join(pub, 'samples'), { recursive: true });
+  const list = JSON.parse(readFileSync(join(samplesSrc, 'samples.json')));
+  for (const f of ['samples.json', ...list.map((x) => x.file)]) copyFileSync(join(samplesSrc, f), join(pub, 'samples', f));
+}
 
 const name = 'htdemucs.onnx';
 const src = findModel(name);
