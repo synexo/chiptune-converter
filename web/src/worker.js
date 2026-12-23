@@ -15,13 +15,24 @@ import { loadModel } from './models.js';
 const MODEL_BASE = new URL('../models/', import.meta.url).href;
 let prep = null;
 let backend = 'wasm';
+let gpuName = '';
+let gpuNote = '';
+const cpuLabel = () => `CPU (${ort.env.wasm.numThreads} thread${ort.env.wasm.numThreads > 1 ? 's' : ''})`;
 
 async function setup() {
   ort.env.wasm.wasmPaths = new URL('../ort/', import.meta.url).href;
   ort.env.wasm.numThreads = self.crossOriginIsolated ? Math.min(8, navigator.hardwareConcurrency || 4) : 1;
-  let gpu = false;
-  try { gpu = !!(navigator.gpu && (await navigator.gpu.requestAdapter())); } catch { gpu = false; }
-  backend = gpu ? 'webgpu' : 'wasm';
+  // Ask for the high-performance GPU, so laptops with built-in graphics as well
+  // use their dedicated card, and hand that adapter to ONNX Runtime.
+  let adapter = null;
+  try { adapter = navigator.gpu ? await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' }) : null; } catch { adapter = null; }
+  if (adapter) {
+    ort.env.webgpu.powerPreference = 'high-performance';
+    ort.env.webgpu.adapter = adapter;
+    const info = adapter.info || {};
+    gpuName = info.description || [info.vendor, info.architecture].filter(Boolean).join(' ') || 'WebGPU';
+  } else gpuNote = navigator.gpu ? 'this browser offered no WebGPU adapter' : 'this browser has no WebGPU';
+  backend = adapter ? 'webgpu' : 'wasm';
   setRuntime({
     ort,
     loadModel: async (name) => {
@@ -41,7 +52,9 @@ async function setup() {
       if (backend !== 'webgpu' || name !== DEMUCS_MODEL) return false;
       console.warn('WebGPU run failed, switching to the CPU:', err);
       backend = 'wasm';
-      post({ type: 'status', text: `The GPU stopped responding; continuing on the CPU (${ort.env.wasm.numThreads} thread${ort.env.wasm.numThreads > 1 ? 's' : ''}), which is slower.` });
+      gpuNote = /memory/i.test(String(err && err.message)) ? 'the GPU ran out of memory' : 'the GPU ran out of memory or stopped responding';
+      post({ type: 'status', text: `Switched to the CPU because ${gpuNote}. This is slower.` });
+      postDevice('demucs');
       return true;
     },
   });
@@ -50,9 +63,18 @@ async function setup() {
 // "em-pthread"). They must run only ONNX Runtime's own code, so the
 // converter's setup and message handler are skipped there.
 const IS_ORT_THREAD = typeof self.name === 'string' && self.name.startsWith('em-pthread');
-const ready = IS_ORT_THREAD ? null : setup().then(() => post({ type: 'ready', backend, threads: ort.env.wasm.numThreads, isolated: self.crossOriginIsolated }));
+const ready = IS_ORT_THREAD ? null : setup().then(() => post({ type: 'ready', backend, gpu: gpuName, threads: ort.env.wasm.numThreads, isolated: self.crossOriginIsolated }));
 
 function post(msg, transfer = []) { self.postMessage(msg, transfer); }
+
+// Which device separates the song, and why when it is the CPU.
+function postDevice(separation) {
+  let text;
+  if (separation !== 'demucs') text = `Separation: ${cpuLabel()}; fast mode doesn't use the GPU`;
+  else if (backend === 'webgpu') text = `Separation: GPU, ${gpuName}`;
+  else text = `Separation: ${cpuLabel()}${gpuNote ? `, because ${gpuNote}` : ''}`;
+  post({ type: 'device', text });
+}
 
 function summary(p) {
   const a = p.analysis;
@@ -88,7 +110,7 @@ const onMessage = async (ev) => {
     }
     if (m.type === 'prepare') {
       prep = null;
-      post({ type: 'status', text: `Using ${backend === 'webgpu' ? 'the GPU (WebGPU)' : `the CPU (${ort.env.wasm.numThreads} thread${ort.env.wasm.numThreads > 1 ? 's' : ''})`}` });
+      postDevice(m.separation || 'demucs');
       prep = await prepare(m.mix, {
         separation: m.separation || 'demucs',
         tempo: m.tempo || null,
