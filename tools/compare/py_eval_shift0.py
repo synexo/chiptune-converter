@@ -6,8 +6,9 @@ import os
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.path.join(HERE, "..", "..", "src"))
-sys.path.insert(0, os.path.join(HERE, "..", "..", "eval"))
+PY_ROOT = os.environ.get("CHIPTUNE_PY_ROOT", os.path.join(HERE, "..", ".."))
+sys.path.insert(0, os.path.join(PY_ROOT, "src"))
+sys.path.insert(0, os.path.join(PY_ROOT, "eval"))
 os.environ.setdefault("CHIPTUNE_CACHE", "/tmp/chiptune-py-shift0")
 
 import chiptune.separation as S  # noqa: E402

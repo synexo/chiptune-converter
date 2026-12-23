@@ -6,7 +6,7 @@ import json
 import os
 import sys
 
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "src"))
+sys.path.insert(0, os.environ.get("CHIPTUNE_PY_SRC", os.path.join(os.path.dirname(__file__), "..", "..", "src")))
 import numpy as np  # noqa: E402
 
 from chiptune.ir import Note  # noqa: E402

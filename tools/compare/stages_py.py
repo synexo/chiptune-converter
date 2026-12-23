@@ -4,7 +4,7 @@ import os
 import sys
 from dataclasses import asdict
 
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "src"))
+sys.path.insert(0, os.environ.get("CHIPTUNE_PY_SRC", os.path.join(os.path.dirname(__file__), "..", "..", "src")))
 import numpy as np  # noqa: E402
 import soundfile as sf  # noqa: E402
 

@@ -168,7 +168,16 @@ tested two ways. Details, per-song tables and how to rerun everything are in
    closely the lead follows the sung pitch, bass and drum agreement with the
    separated stems, rhythm, and listening checks such as clipping.
 
-RESULTS_TABLE
+Latest results (CPU, Demucs on):
+
+| Test set | Score (0–100) | Highlights |
+|---|---|---|
+| 14 ground-truth songs | **82.2** | bass note F1 0.89, chord root 0.90, harmony 0.87, tempo 0.93 |
+| 22 real recordings | **80.9** | lead on the sung pitch 0.83, harmony fit 0.78 (pulse 2) and 0.94 (triangle), no clipping |
+
+The JavaScript version scores the same as the Python version it replaced
+(82.1 and 80.9 on the same audio for both); see
+[`docs/EVALUATION.md`](docs/EVALUATION.md#3-check-against-the-python-version).
 
 ## Limitations
 
@@ -196,8 +205,9 @@ npm run web:build                                  # web/dist, as published on G
 ```
 
 The reference values in `test/fixtures/` were made with the original Python
-implementation and librosa (`test/python/`); the JavaScript port reproduces
-them.
+implementation (version 1, commit `78444ca`) and librosa (`test/python/`);
+the JavaScript port reproduces them. `tools/compare/README.md` says how to
+rerun the Python comparisons.
 
 ## License
 
