@@ -4,7 +4,8 @@
 import { parseArgs } from 'node:util';
 import { existsSync, writeFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { basename, dirname, extname, join, resolve } from 'node:path';
-import { setupNode, loadAudio, saveAudio, hasFfmpeg, stemKey, loadCachedStems, saveCachedStems, findModel } from '../lib/node/index.js';
+import { setupNode, loadAudio, saveAudio, hasFfmpeg, stemKey, loadCachedStems, saveCachedStems, findModel, modelCacheDir } from '../lib/node/index.js';
+import { downloadModel } from '../lib/node/download.js';
 import { prepare, render, describe, arrangementToJson } from '../lib/pipeline.js';
 import { PRESETS } from '../lib/synth/presets.js';
 import { TUNABLE_DEFAULTS } from '../lib/tunables.js';
@@ -65,8 +66,22 @@ const num = (v) => (v === undefined ? undefined : Number(v));
 
 if (!PRESETS[a.preset]) { console.error(`error: unknown preset ${a.preset}`); process.exit(2); }
 if (a.separation === 'demucs' && !findModel(DEMUCS_MODEL)) {
-  console.error(`error: the Demucs model (${DEMUCS_MODEL}) is not installed yet. Use --separation none, or put the file in $CHIPTUNE_MODELS.`);
-  process.exit(2);
+  // first use: fetch the separation model from the demo site into the user cache
+  const dir = modelCacheDir();
+  log(`Downloading the separation model (about 175 MB, only once) into ${dir}`);
+  let last = -1;
+  try {
+    await downloadModel(DEMUCS_MODEL, dir, {
+      onProgress: (got, total) => {
+        const pct = total ? Math.floor((100 * got) / total) : -1;
+        if (pct !== last && pct % 10 === 0) { last = pct; log(`  ${pct} %`); }
+      },
+    });
+  } catch (e) {
+    console.error(`error: could not download the separation model: ${e.message}`);
+    console.error('Try again, use --separation hpss (no model, rougher), or put htdemucs.onnx in $CHIPTUNE_MODELS.');
+    process.exit(2);
+  }
 }
 
 await setupNode();
