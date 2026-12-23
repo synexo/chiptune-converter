@@ -1,0 +1,57 @@
+name: Demo site
+
+# Builds the browser app and publishes it with GitHub Pages.
+# One-time setup in the repository: Settings > Pages > Source: "GitHub Actions".
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Cached Demucs ONNX model
+        id: model
+        uses: actions/cache@v4
+        with:
+          path: models/htdemucs.onnx
+          key: htdemucs-onnx-${{ hashFiles('tools/export_demucs_onnx.py') }}
+      - uses: actions/setup-python@v5
+        if: steps.model.outputs.cache-hit != 'true'
+        with:
+          python-version: "3.12"
+      - name: Export Demucs (Meta's htdemucs weights, MIT) to ONNX
+        if: steps.model.outputs.cache-hit != 'true'
+        run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install demucs onnx onnxruntime
+          python tools/export_demucs_onnx.py models/htdemucs.onnx
+      - run: npm ci
+      - run: npm run web:build
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: web/dist
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

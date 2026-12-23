@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Chiptune Converter</title>
+  <script src="coi-serviceworker.js"></script>
+  <link rel="stylesheet" href="./src/style.css" />
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Chiptune Converter</h1>
+      <p class="sub">Turn any song into an 8-bit NES-style cover. Everything runs in your browser; nothing is uploaded.</p>
+    </header>
+
+    <section id="drop" class="drop">
+      <input id="file" type="file" accept="audio/*,.mp3,.wav,.flac,.ogg,.m4a" hidden />
+      <p><button id="pick" class="primary">Choose a song</button> or drop an audio file here</p>
+      <label class="small"><input id="quick" type="checkbox" /> Quick preview: only the first <input id="quickSecs" type="number" min="10" max="600" value="45" /> seconds</label><br />
+      <label class="small"><input id="fast" type="checkbox" /> Fast mode: rough separation without the 170 MB model (no vocal melody)</label>
+    </section>
+
+    <section id="work" hidden>
+      <div class="row"><strong id="songName"></strong> <span id="info" class="muted"></span></div>
+      <div class="progress"><div id="bar"></div></div>
+      <div id="status" class="muted"></div>
+    </section>
+
+    <section id="result" hidden>
+      <audio id="player" controls></audio>
+      <div class="downloads">
+        <button id="dlMp3" class="primary">Download MP3</button>
+        <button id="dlMidi">Download MIDI</button>
+        <button id="dlWav">Download WAV</button>
+      </div>
+      <p id="renderNote" class="muted small"></p>
+    </section>
+
+    <section id="settings">
+      <h2>Sound</h2>
+      <div class="grid">
+        <label>Sound set <select id="preset"></select></label>
+        <label>Pulse 2 plays <select id="harmony">
+          <option value="auto">auto (song's riff or arpeggios)</option>
+          <option value="arp">chord arpeggios</option>
+          <option value="counter">the song's accompaniment line</option>
+          <option value="echo">an echo of the lead</option>
+          <option value="off">nothing</option>
+        </select></label>
+        <label>Arpeggios restart <select id="arpRhythm">
+          <option value="beat">every beat</option><option value="bar">every bar</option><option value="chord">on chord changes</option>
+        </select></label>
+        <label>Grid <select id="grid"><option value="4">16th notes</option><option value="3">triplets</option><option value="2">8th notes</option></select></label>
+        <label class="check"><input id="drums" type="checkbox" checked /> Drums</label>
+      </div>
+      <div id="knobs" class="sliders"></div>
+      <details>
+        <summary>Song analysis</summary>
+        <label>Tempo override (BPM) <input id="tempo" type="number" min="40" max="240" step="0.1" placeholder="auto" /></label>
+        <button id="reanalyze">Re-analyse</button>
+        <p class="muted small">Changing the tempo re-runs the analysis on the separated parts (no new separation).</p>
+      </details>
+      <button id="reset">Reset sound settings</button>
+    </section>
+
+    <footer class="muted small">
+      Source separation: Demucs v4 (Meta, MIT). Transcription: Basic Pitch (Spotify, Apache-2.0).
+      The first conversion downloads the separation model (about 170 MB) once; it is cached afterwards.
+      <a href="https://github.com/synexo/chiptune-converter">Source code</a>
+    </footer>
+  </main>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

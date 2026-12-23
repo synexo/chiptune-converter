@@ -1,11 +1,12 @@
 # Evaluation
 
-How chiptune-converter is tested, and the latest results (version 1.0.0,
-Demucs `htdemucs`, CPU).
+How chiptune-converter is tested, and the latest results (version 2, the
+JavaScript port; Demucs `htdemucs` exported to ONNX, run on the CPU with
+onnxruntime-node, one pass with no random shift).
 
 ## 1. Ground-truth songs (synthetic)
 
-`eval/synthsongs.py` builds 14 short songs from genre recipes: a chord
+`eval/synthsongs.js` builds 14 short songs from genre recipes: a chord
 progression, a lead melody (made from chord tones and scale steps in repeated
 motifs), a comping part, a bass pattern and a drum groove typical of the genre,
 with swing where the genre has it. They are rendered with the GeneralUser GS
@@ -26,39 +27,41 @@ notes are known, every part of the cover can be scored exactly.
 The song score is the weighted mean: melody 30 %, bass 15 %, chords 15 %,
 harmony 10 %, drums 15 %, rhythm 10 %, key 5 %.
 
-Averages over the 14 songs: melody note F1 0.64 and pitch-class accuracy 0.76,
-bass note F1 0.91, chord root 0.92 and major/minor 0.89, harmony 0.89, drums any-hit
-F1 0.93, tempo 0.93, key 0.71.
+Averages over the 14 songs: melody note F1 0.72 and pitch-class accuracy 0.79,
+bass note F1 0.89, chord root 0.90 and major/minor 0.86, harmony 0.87, drums
+any-hit F1 0.83, tempo 0.93, key 0.73.
 
 | song | genre | score | melody | bass | chords | harmony | drums | rhythm | key |
 |---|---|---|---|---|---|---|---|---|---|
-| synth_ballad | ballad | 86.2 | 0.58 | 0.94 | 0.99 | 0.99 | 0.99 | 0.99 | 1.00 |
-| synth_blues | blues | 78.8 | 0.73 | 0.66 | 0.89 | 0.89 | 0.66 | 0.98 | 1.00 |
-| synth_bossa | latin | 74.6 | 0.77 | 0.92 | 0.68 | 0.66 | 0.89 | 0.50 | 0.50 |
-| synth_edm | electronic | 81.9 | 0.67 | 0.93 | 0.98 | 0.98 | 0.82 | 0.99 | 0.20 |
-| synth_folk | folk/country | 88.4 | 0.75 | 0.92 | 0.90 | 0.90 | 0.99 | 0.99 | 1.00 |
-| synth_funk | funk | 80.0 | 0.80 | 0.89 | 0.79 | 0.61 | 0.98 | 0.99 | 0.00 |
-| synth_hiphop | hip-hop | 76.4 | 0.37 | 0.94 | 0.99 | 0.99 | 1.00 | 0.99 | 0.30 |
-| synth_jazz | jazz | 80.8 | 0.65 | 0.94 | 0.71 | 0.76 | 0.94 | 0.99 | 1.00 |
-| synth_metal | metal | 73.9 | 0.80 | 0.75 | 0.89 | 0.87 | 0.65 | 0.44 | 0.50 |
-| synth_pop | pop | 94.3 | 0.85 | 0.98 | 0.99 | 0.99 | 0.96 | 0.99 | 1.00 |
-| synth_pop_female | pop | 82.6 | 0.47 | 0.97 | 0.99 | 0.99 | 0.95 | 0.99 | 1.00 |
-| synth_reggae | reggae | 83.2 | 0.74 | 0.95 | 0.92 | 0.95 | 0.84 | 0.58 | 1.00 |
-| synth_rock | rock | 92.1 | 0.80 | 0.93 | 0.98 | 0.98 | 0.97 | 0.99 | 1.00 |
-| synth_waltz | classical/waltz | 83.5 | 0.81 | 0.93 | 0.93 | 0.93 | – | 0.71 | 0.50 |
-| **mean** | | **82.6** | 0.70 | 0.90 | 0.90 | 0.89 | 0.90 | 0.87 | 0.71 |
+| synth_ballad | ballad | 85.5 | 0.57 | 0.92 | 0.99 | 0.99 | 0.99 | 0.99 | 1.00 |
+| synth_blues | blues | 71.6 | 0.77 | 0.36 | 0.72 | 0.74 | 0.66 | 0.99 | 1.00 |
+| synth_bossa | latin | 68.5 | 0.76 | 0.93 | 0.62 | 0.58 | 0.61 | 0.51 | 0.50 |
+| synth_edm | electronic | 86.9 | 0.80 | 0.92 | 0.98 | 0.98 | 0.90 | 0.99 | 0.20 |
+| synth_folk | folk/country | 91.4 | 0.82 | 0.91 | 0.93 | 0.93 | 1.00 | 0.99 | 1.00 |
+| synth_funk | funk | 80.0 | 0.79 | 0.87 | 0.79 | 0.61 | 0.97 | 0.99 | 0.20 |
+| synth_hiphop | hip-hop | 88.7 | 0.79 | 0.95 | 0.99 | 0.99 | 0.97 | 0.99 | 0.30 |
+| synth_jazz | jazz | 64.1 | 0.69 | 0.91 | 0.53 | 0.69 | 0.00 | 0.99 | 1.00 |
+| synth_metal | metal | 74.5 | 0.84 | 0.74 | 0.89 | 0.86 | 0.64 | 0.44 | 0.50 |
+| synth_pop | pop | 93.0 | 0.81 | 0.97 | 0.99 | 0.99 | 0.97 | 0.99 | 1.00 |
+| synth_pop_female | pop | 82.5 | 0.44 | 0.97 | 0.99 | 0.99 | 1.00 | 0.99 | 1.00 |
+| synth_reggae | reggae | 82.7 | 0.76 | 0.90 | 0.94 | 0.98 | 0.78 | 0.58 | 1.00 |
+| synth_rock | rock | 95.1 | 0.90 | 0.93 | 0.98 | 0.98 | 0.98 | 0.99 | 1.00 |
+| synth_waltz | classical/waltz | 86.2 | 0.87 | 0.86 | 0.93 | 0.93 | – | 0.85 | 0.50 |
+| **mean** | | **82.2** | 0.76 | 0.87 | 0.88 | 0.87 | 0.81 | 0.88 | 0.73 |
 
 Notes: in these songs the "lead" is an instrument, not a voice, so it lands in
 Demucs' *other* stem together with the accompaniment; that is the hardest case
 for the melody (hip-hop's electric-piano lead and the choir lead in
 `synth_pop_female` are the weakest). Odd metres and syncopated grooves
 (waltz, bossa nova, the 150 BPM metal song) are where tempo detection still
-picks a related but wrong tempo.
+picks a related but wrong tempo. In the jazz song the soft brushed kit and
+ride cymbal are taken for bleed, so the cover has no drums; that is the
+drum gate being too strict for very quiet kits.
 
 ## 2. Real recordings
 
 22 openly licensed recordings in 18 genres (`eval/REAL_SONGS.md`), 60-second
-excerpts, fetched by `eval/fetch_real.py` (which checks each licence on the
+excerpts, fetched by `eval/fetch_real.js` (which checks each licence on the
 source before using a file). There is no ground truth, so the scores compare
 the cover with the original audio and with its separated stems:
 
@@ -83,38 +86,66 @@ check (note F1 against a Basic Pitch transcription of the vocals) averages
 into notes. Real-song scores are best read relative to each other and across
 versions.
 
-Averages: melody 0.82 with the lead playing during 96 % of clearly sung frames,
-harmony fit 0.78 (pulse 2) and 0.95 (triangle), drums 0.87, no clipping
-(highest peak 0.92), no channel overlaps. Songs with vocals average 83.6,
-instrumentals 75.9.
+Averages: melody 0.83 with the lead playing during 95 % of clearly sung frames,
+harmony fit 0.78 (pulse 2) and 0.94 (triangle), drums 0.89, no clipping
+(highest peak 0.95), no channel overlaps. Songs with vocals average 83.5,
+instrumentals 77.1.
 
 | song | genre | score | harmonic_similarity | harmony_fit | melody | bass | drums | rhythm | quality |
 |---|---|---|---|---|---|---|---|---|---|
-| aisha_sal_diri_like_your_girls_do | r&b (vocal) | 77.9 | 0.70 | 0.86 | 0.70 | 0.73 | 0.95 | 0.90 | 1.00 |
-| alan_sanderson_lost_and_found | singer-songwriter (vocal) | 70.7 | 0.51 | 0.92 | 0.81 | 0.40 | 0.95 | 0.99 | 1.00 |
-| avenger_kills_law_abiding_citizen | metal | 68.3 | 0.46 | 0.93 | 0.98 | 0.32 | 0.79 | 0.68 | 1.00 |
-| baked_goods_bringin_the_sauce | hip-hop | 88.1 | 0.80 | 0.90 | 0.89 | 0.86 | 0.95 | 0.98 | 1.00 |
-| brahms_hungarian_dance_5 | classical (string orchestra) | 68.2 | 0.55 | 0.80 | – | 0.64 | – | 0.99 | 1.00 |
-| christy_lamartine_tutto | jazz | 98.2 | 1.00 | 0.89 | – | 0.92 | 1.00 | 0.99 | 1.00 |
-| come_taste_the_misery_dim_the_lights | alternative rock (vocal) | 91.0 | 1.00 | 0.99 | 0.76 | 0.85 | 0.96 | 0.97 | 1.00 |
-| devon_elizabeth_outta_here | country/pop (vocal) | 86.9 | 0.91 | 0.86 | 0.72 | 0.80 | 0.98 | 0.97 | 1.00 |
-| forget_the_whale_10_days | blues rock (vocal) | 87.1 | 1.00 | 0.93 | 0.77 | 0.87 | 0.69 | 0.93 | 1.00 |
-| heiko_sunfyah_eines_tages | reggae (vocal) | 64.2 | 0.35 | 0.56 | 0.83 | – | – | 0.77 | 1.00 |
-| josh_woodward_airplane_mode | indie rock (vocal) | 92.6 | 1.00 | 0.89 | 0.83 | 0.88 | 0.94 | 0.93 | 1.00 |
-| josh_woodward_the_dreamers | pop (vocal) | 94.2 | 1.00 | 0.93 | 0.92 | 0.86 | 0.94 | 0.86 | 1.00 |
-| karissa_hobbs_lets_go_fishin | folk (vocal) | 84.0 | 0.82 | 0.89 | 0.85 | 0.82 | 0.77 | 0.82 | 1.00 |
-| kevin_macleod_sugar_plum_fairy | classical (orchestral) | 82.9 | 0.85 | 0.95 | 0.71 | – | – | 0.99 | 1.00 |
-| kevin_macleod_vibe_ace | jazz/lounge | 74.4 | 0.64 | 0.78 | – | 0.67 | 0.82 | 0.85 | 1.00 |
-| kimiko_ishizaka_goldberg_var1 | classical piano | 77.6 | 0.67 | 0.83 | – | – | – | 0.99 | 1.00 |
-| king_gizzard_polygondwanaland | psychedelic rock (vocal) | 83.0 | 0.83 | 0.83 | 0.85 | 0.82 | 0.69 | 0.83 | 1.00 |
-| kriss_distant_galaxy | electronic | 71.1 | 0.51 | 0.77 | – | 0.62 | 0.94 | 0.96 | 1.00 |
-| mai_ya_amistad | latin (vocal) | 76.3 | 0.56 | 0.89 | 0.79 | 0.86 | 0.82 | 0.87 | 1.00 |
-| prospect_of_idiots_lost_in_space | funk | 66.4 | 0.47 | 0.85 | – | 0.74 | 0.67 | 0.93 | 1.00 |
-| seth_power_fire | soul (vocal) | 87.1 | 0.89 | 0.93 | 0.84 | 0.77 | 0.91 | 0.81 | 1.00 |
-| vitne_lost_and_found | punk (vocal) | 87.0 | 0.88 | 0.88 | 0.95 | 0.67 | 0.94 | 0.55 | 1.00 |
-| **mean** | | **80.8** | 0.74 | 0.87 | 0.82 | 0.74 | 0.87 | 0.89 | 1.00 |
+| aisha_sal_diri_like_your_girls_do | r&b (vocal) | 78.4 | 0.70 | 0.86 | 0.72 | 0.72 | 0.95 | 0.90 | 1.00 |
+| alan_sanderson_lost_and_found | singer-songwriter (vocal) | 68.5 | 0.49 | 0.90 | 0.73 | 0.41 | 0.97 | 0.99 | 1.00 |
+| avenger_kills_law_abiding_citizen | metal | 66.8 | 0.44 | 0.92 | 1.00 | 0.30 | 0.79 | 0.47 | 1.00 |
+| baked_goods_bringin_the_sauce | hip-hop | 88.5 | 0.81 | 0.91 | 0.88 | 0.85 | 0.97 | 0.99 | 1.00 |
+| brahms_hungarian_dance_5 | classical (string orchestra) | 67.6 | 0.54 | 0.81 | – | 0.63 | – | 0.99 | 1.00 |
+| christy_lamartine_tutto | jazz | 98.3 | 1.00 | 0.89 | – | 0.92 | 1.00 | 0.99 | 1.00 |
+| come_taste_the_misery_dim_the_lights | alternative rock (vocal) | 91.7 | 1.00 | 0.96 | 0.79 | 0.85 | 0.96 | 0.97 | 1.00 |
+| devon_elizabeth_outta_here | country/pop (vocal) | 86.1 | 0.89 | 0.85 | 0.70 | 0.81 | 0.99 | 0.97 | 1.00 |
+| forget_the_whale_10_days | blues rock (vocal) | 90.2 | 1.00 | 0.92 | 0.78 | 0.84 | 0.89 | 0.97 | 1.00 |
+| heiko_sunfyah_eines_tages | reggae (vocal) | 62.9 | 0.34 | 0.56 | 0.79 | – | – | 0.77 | 1.00 |
+| josh_woodward_airplane_mode | indie rock (vocal) | 93.7 | 0.99 | 0.87 | 0.90 | 0.87 | 0.94 | 0.84 | 1.00 |
+| josh_woodward_the_dreamers | pop (vocal) | 95.2 | 1.00 | 0.94 | 0.92 | 0.88 | 0.94 | 1.00 | 1.00 |
+| karissa_hobbs_lets_go_fishin | folk (vocal) | 84.2 | 0.82 | 0.91 | 0.85 | 0.84 | 0.77 | 0.86 | 1.00 |
+| kevin_macleod_sugar_plum_fairy | classical (orchestral) | 82.3 | 0.85 | 0.94 | 0.69 | – | – | 0.99 | 1.00 |
+| kevin_macleod_vibe_ace | jazz/lounge | 74.6 | 0.64 | 0.79 | – | 0.67 | 0.81 | 0.92 | 1.00 |
+| kimiko_ishizaka_goldberg_var1 | classical piano | 77.9 | 0.67 | 0.82 | – | – | – | 0.99 | 1.00 |
+| king_gizzard_polygondwanaland | psychedelic rock (vocal) | 85.1 | 0.84 | 0.85 | 0.90 | 0.83 | 0.71 | 0.83 | 1.00 |
+| kriss_distant_galaxy | electronic | 70.8 | 0.50 | 0.77 | – | 0.61 | 0.94 | 0.96 | 1.00 |
+| mai_ya_amistad | latin (vocal) | 76.0 | 0.54 | 0.86 | 0.79 | 0.86 | 0.85 | 0.86 | 1.00 |
+| prospect_of_idiots_lost_in_space | funk | 67.2 | 0.48 | 0.85 | – | 0.73 | 0.68 | 0.95 | 1.00 |
+| seth_power_fire | soul (vocal) | 88.2 | 0.90 | 0.92 | 0.84 | 0.81 | 0.91 | 0.83 | 1.00 |
+| vitne_lost_and_found | punk (vocal) | 85.2 | 0.86 | 0.88 | 0.93 | 0.67 | 0.94 | 0.37 | 1.00 |
+| **mean** | | **80.9** | 0.74 | 0.86 | 0.83 | 0.74 | 0.89 | 0.88 | 1.00 |
 
-### What moved the numbers
+## 3. Check against the Python version
+
+Version 1 was written in Python (librosa, SciPy, PyTorch Demucs). The
+JavaScript port reproduces it step by step, and was checked three ways:
+
+* **Every stage on the same stems.** On all 22 real songs, with the same
+  separated stems, the port finds the same tempo, key, beats and chords and the
+  same melody, bass and accompaniment lines as Python. Across all 22 songs, one
+  pulse-1 note differs, from a one-frame difference in pitch tracking.
+* **Separation.** Demucs in ONNX against PyTorch: 81 to 95 dB signal-to-
+  distortion on every stem, so the difference cannot be heard.
+* **Scores.** Both versions scored on the same audio, with Demucs run once
+  without a random shift (the published Python figures used a random shift,
+  which moves single songs by a point or so):
+
+| Set | Python | JavaScript |
+|---|---|---|
+| ground-truth songs, rendered by the Python generator | 82.1 | 82.1 |
+| real recordings | 80.9 | 80.9 |
+
+  Every real song is within 0.5 points. The ground-truth table above uses
+  songs rendered by the JavaScript generator, which uses a different SoundFont
+  player (SpessaSynth instead of FluidSynth), so single songs move in both
+  directions there (mean 82.2).
+
+The browser app runs the same code; a CI job converts a test file in headless
+Chromium and checks that it gives the same notes as Node.
+
+## 4. What moved the numbers (version 1)
 
 | Change | Effect |
 |---|---|
@@ -126,18 +157,20 @@ instrumentals 75.9.
 | Overtone suppression and register filter for instrumental leads | fewer octave-and-a-fifth jumps |
 | Drum stem gated when it is only bleed | no fake drums on orchestral/piano pieces |
 
-Overall: ground-truth score 73.7 → 82.6 during tuning.
+Overall: ground-truth score 73.7 → 82.6 during tuning of version 1 (Python).
 
 ## Reproduce
 
 ```bash
-pip install -e ".[demucs,eval,dev]"
+npm ci
 curl -LO https://raw.githubusercontent.com/mrbumpy409/GeneralUser-GS/main/GeneralUser-GS.sf2
-python eval/synthsongs.py --sf2 GeneralUser-GS.sf2 --out eval/data/synthetic
-python eval/fetch_real.py --out eval/data/real
-python eval/run_eval.py synthetic --data eval/data/synthetic --out eval/out
-python eval/run_eval.py real --data eval/data/real --out eval/out   # also writes the covers as MP3
+node eval/synthsongs.js --sf2 GeneralUser-GS.sf2 --out eval/data/synthetic
+node eval/fetch_real.js --out eval/data/real
+node eval/run_eval.js synthetic --data eval/data/synthetic --out eval/out
+node eval/run_eval.js real --data eval/data/real --out eval/out   # also writes the covers as MP3
 ```
 
-Expect about 15 minutes for the synthetic set and 45 for the real set on a
-4-core CPU.
+The Demucs model (`htdemucs.onnx`) is not in the repository. Export it once
+with `python tools/export_demucs_onnx.py` (needs PyTorch and `demucs`), or set
+`CHIPTUNE_MODELS` to a folder that has it. Expect about 15 minutes for the
+synthetic set and 35 for the real set on a 4-core CPU.

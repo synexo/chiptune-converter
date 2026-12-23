@@ -1,7 +1,7 @@
 # Real-recording test set
 
 These openly licensed recordings are used to test the converter. They are **not** stored in this
-repository; `python eval/fetch_real.py` downloads them from the sources below and cuts a 60-second
+repository; `node eval/fetch_real.js` downloads them from the sources below and cuts a 60-second
 excerpt (start time in the table). Thanks to all the artists.
 
 | Song | Artist | Genre | Licence | Source | Excerpt |
