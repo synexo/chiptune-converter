@@ -65,3 +65,21 @@ test('find_peaks matches scipy', () => {
   const env = onsetStrength({ y: band, sr: SR, hop: 512 });
   assert.deepEqual(findPeaks(env, { height: 0.5, distance: 3 }), ref.find_peaks);
 });
+
+test('beatSyncChroma keeps one column per beat interval when the first beat is at 0 s', async () => {
+  const { beatSyncChroma } = await import('../lib/analysis.js');
+  const sr = 22050, n = 4 * sr, y = new Float32Array(n);
+  const hz = (m) => 440 * 2 ** ((m - 69) / 12);
+  for (let i = 0; i < n; i++) {
+    const t = i / sr, notes = t < 2 ? [60, 64, 67] : [67, 71, 74]; // C major, then G major
+    for (const m of notes) y[i] += 0.2 * Math.sin(2 * Math.PI * hz(m) * t);
+  }
+  const beats = [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5];
+  const cols = beatSyncChroma(y, beats, 0);
+  assert.equal(cols.length, beats.length + 1);
+  // edges are [0, ...beats, end]: column i + 1 covers beats[i]..beats[i+1]
+  const top = (c) => Array.from(c).indexOf(Math.max(...c));
+  assert.equal(top(cols[1 + 1]), 0, 'beat 1.0-1.5 s is C major (root C strongest or tied)');
+  const g = cols[1 + 5];
+  assert.ok(g[7] > g[0] && g[11] > g[4], 'beat 2.5-3.0 s is G major');
+});

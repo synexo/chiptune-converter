@@ -179,7 +179,7 @@ Latest results (CPU, Demucs on):
 | Test set | Score (0–100) | Highlights |
 |---|---|---|
 | 14 ground-truth songs | **82.3** | bass note F1 0.89, chord root 0.90, harmony 0.87, tempo 0.93 |
-| 22 real recordings | **81.2** | lead on the sung pitch 0.83, harmony fit 0.78 (pulse 2) and 0.94 (triangle), no clipping |
+| 22 real recordings | **81.4** | lead on the sung pitch 0.83, harmony fit 0.80 (pulse 2) and 0.98 (triangle), no clipping |
 
 The JavaScript version scores the same as the Python version it replaced
 (82.1 and 80.9 on the same audio for both); see
