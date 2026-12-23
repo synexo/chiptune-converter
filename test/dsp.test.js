@@ -83,3 +83,16 @@ test('beatSyncChroma keeps one column per beat interval when the first beat is a
   const g = cols[1 + 5];
   assert.ok(g[7] > g[0] && g[11] > g[4], 'beat 2.5-3.0 s is G major');
 });
+
+test('beatGrid puts the beats on the attacks, not a frame after them', async () => {
+  const { beatGrid } = await import('../lib/analysis.js');
+  const sr = 22050, dur = 10, y = new Float32Array(dur * sr);
+  const clicks = [];
+  for (let t = 0.25; t < dur - 0.5; t += 0.5) clicks.push(t);
+  for (const c of clicks) { const i0 = Math.round(c * sr); for (let k = 0; k < 1500; k++) y[i0 + k] += Math.exp(-k / 250) * Math.sin(k * 0.9); }
+  const { beats } = beatGrid(y, y, dur);
+  const off = beats.filter((b) => b > 1 && b < dur - 1).map((b) => clicks.reduce((m, c) => (Math.abs(b - c) < Math.abs(m) ? b - c : m), Infinity));
+  off.sort((a, b) => a - b);
+  const med = off[Math.floor(off.length / 2)];
+  assert.ok(Math.abs(med) < 0.015, `median beat offset ${Math.round(1000 * med)} ms`);
+});

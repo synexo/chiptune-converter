@@ -27,27 +27,27 @@ notes are known, every part of the cover can be scored exactly.
 The song score is the weighted mean: melody 30 %, bass 15 %, chords 15 %,
 harmony 10 %, drums 15 %, rhythm 10 %, key 5 %.
 
-Averages over the 14 songs: melody note F1 0.72 and pitch-class accuracy 0.79,
-bass note F1 0.89, chord root 0.90 and major/minor 0.86, harmony 0.87, drums
-any-hit F1 0.83, tempo 0.93, key 0.73.
+Averages over the 14 songs: melody note F1 0.71 and pitch-class accuracy 0.81,
+bass note F1 0.88, chord root 0.90 and major/minor 0.86, harmony 0.87, drums
+any-hit F1 0.87, tempo 0.93, key 0.71.
 
 | song | genre | score | melody | bass | chords | harmony | drums | rhythm | key |
 |---|---|---|---|---|---|---|---|---|---|
-| synth_ballad | ballad | 85.3 | 0.56 | 0.92 | 0.99 | 0.99 | 0.99 | 0.99 | 1.00 |
-| synth_blues | blues | 72.1 | 0.78 | 0.39 | 0.72 | 0.74 | 0.66 | 0.99 | 1.00 |
-| synth_bossa | latin | 68.7 | 0.76 | 0.94 | 0.62 | 0.58 | 0.61 | 0.51 | 0.50 |
-| synth_edm | electronic | 86.8 | 0.80 | 0.92 | 0.98 | 0.98 | 0.90 | 0.99 | 0.20 |
-| synth_folk | folk/country | 91.4 | 0.82 | 0.91 | 0.93 | 0.93 | 1.00 | 0.99 | 1.00 |
-| synth_funk | funk | 80.0 | 0.79 | 0.87 | 0.79 | 0.61 | 0.97 | 0.99 | 0.20 |
-| synth_hiphop | hip-hop | 88.7 | 0.79 | 0.95 | 0.99 | 0.99 | 0.97 | 0.99 | 0.30 |
-| synth_jazz | jazz | 64.1 | 0.69 | 0.91 | 0.53 | 0.69 | 0.00 | 0.99 | 1.00 |
-| synth_metal | metal | 74.8 | 0.83 | 0.76 | 0.89 | 0.86 | 0.64 | 0.44 | 0.50 |
-| synth_pop | pop | 93.0 | 0.81 | 0.97 | 0.99 | 0.99 | 0.97 | 0.99 | 1.00 |
-| synth_pop_female | pop | 82.5 | 0.44 | 0.97 | 0.99 | 0.99 | 1.00 | 0.99 | 1.00 |
-| synth_reggae | reggae | 83.0 | 0.77 | 0.91 | 0.94 | 0.98 | 0.78 | 0.58 | 1.00 |
-| synth_rock | rock | 95.1 | 0.90 | 0.93 | 0.98 | 0.98 | 0.98 | 0.99 | 1.00 |
-| synth_waltz | classical/waltz | 86.2 | 0.87 | 0.86 | 0.93 | 0.93 | – | 0.85 | 0.50 |
-| **mean** | | **82.3** | 0.76 | 0.87 | 0.88 | 0.87 | 0.81 | 0.88 | 0.73 |
+| synth_ballad | ballad | 85.3 | 0.56 | 0.92 | 1.00 | 1.00 | 0.99 | 0.99 | 1.00 |
+| synth_blues | blues | 73.0 | 0.79 | 0.36 | 0.75 | 0.77 | 0.66 | 0.99 | 1.00 |
+| synth_bossa | latin | 74.0 | 0.78 | 0.95 | 0.64 | 0.57 | 0.89 | 0.51 | 0.50 |
+| synth_edm | electronic | 88.3 | 0.81 | 0.97 | 0.99 | 0.99 | 0.91 | 0.99 | 0.20 |
+| synth_folk | folk/country | 91.1 | 0.82 | 0.93 | 0.91 | 0.90 | 1.00 | 0.99 | 1.00 |
+| synth_funk | funk | 80.5 | 0.81 | 0.93 | 0.80 | 0.61 | 0.97 | 0.98 | 0.00 |
+| synth_hiphop | hip-hop | 90.0 | 0.80 | 0.98 | 1.00 | 1.00 | 0.99 | 0.99 | 0.30 |
+| synth_jazz | jazz | 64.5 | 0.70 | 0.93 | 0.53 | 0.69 | 0.00 | 0.98 | 1.00 |
+| synth_metal | metal | 74.2 | 0.84 | 0.76 | 0.84 | 0.82 | 0.66 | 0.44 | 0.50 |
+| synth_pop | pop | 94.0 | 0.83 | 0.98 | 1.00 | 1.00 | 0.98 | 0.99 | 1.00 |
+| synth_pop_female | pop | 81.2 | 0.39 | 0.98 | 1.00 | 1.00 | 1.00 | 0.99 | 1.00 |
+| synth_reggae | reggae | 83.8 | 0.75 | 0.93 | 0.93 | 0.98 | 0.85 | 0.58 | 1.00 |
+| synth_rock | rock | 95.4 | 0.90 | 0.92 | 0.99 | 0.99 | 1.00 | 0.99 | 1.00 |
+| synth_waltz | classical/waltz | 88.5 | 0.88 | 0.88 | 0.94 | 0.94 | – | 0.99 | 0.50 |
+| **mean** | | **83.1** | 0.76 | 0.89 | 0.88 | 0.87 | 0.84 | 0.89 | 0.71 |
 
 Notes: in these songs the "lead" is an instrument, not a voice, so it lands in
 Demucs' *other* stem together with the accompaniment; that is the hardest case
@@ -86,36 +86,36 @@ check (note F1 against a Basic Pitch transcription of the vocals) averages
 into notes. Real-song scores are best read relative to each other and across
 versions.
 
-Averages: melody 0.83 with the lead playing during 95 % of clearly sung frames,
+Averages: melody 0.82 with the lead playing during 95 % of clearly sung frames,
 harmony fit 0.80 (pulse 2) and 0.98 (triangle), drums 0.89, no clipping
-(highest peak 0.89), no channel overlaps. Songs with vocals average 83.8,
+(highest peak 0.95), no channel overlaps. Songs with vocals average 83.9,
 instrumentals 77.8.
 
 | song | genre | score | harmonic_similarity | harmony_fit | melody | bass | drums | rhythm | quality |
 |---|---|---|---|---|---|---|---|---|---|
-| aisha_sal_diri_like_your_girls_do | r&b (vocal) | 78.6 | 0.70 | 0.87 | 0.72 | 0.72 | 0.95 | 0.93 | 1.00 |
-| alan_sanderson_lost_and_found | singer-songwriter (vocal) | 68.6 | 0.49 | 0.90 | 0.73 | 0.42 | 0.97 | 0.99 | 1.00 |
-| avenger_kills_law_abiding_citizen | metal | 68.6 | 0.45 | 0.92 | 1.00 | 0.35 | 0.79 | 0.63 | 1.00 |
-| baked_goods_bringin_the_sauce | hip-hop | 88.4 | 0.80 | 0.92 | 0.88 | 0.86 | 0.97 | 0.98 | 1.00 |
-| brahms_hungarian_dance_5 | classical (string orchestra) | 70.3 | 0.57 | 0.80 | – | 0.68 | – | 0.99 | 1.00 |
-| christy_lamartine_tutto | jazz | 98.3 | 1.00 | 0.89 | – | 0.92 | 1.00 | 0.99 | 1.00 |
-| come_taste_the_misery_dim_the_lights | alternative rock (vocal) | 92.0 | 1.00 | 0.96 | 0.79 | 0.86 | 0.96 | 0.97 | 1.00 |
-| devon_elizabeth_outta_here | country/pop (vocal) | 86.1 | 0.89 | 0.85 | 0.70 | 0.81 | 0.99 | 0.96 | 1.00 |
-| forget_the_whale_10_days | blues rock (vocal) | 90.3 | 1.00 | 0.93 | 0.78 | 0.84 | 0.89 | 0.97 | 1.00 |
-| heiko_sunfyah_eines_tages | reggae (vocal) | 65.7 | 0.38 | 0.94 | 0.79 | – | – | 0.97 | 1.00 |
-| josh_woodward_airplane_mode | indie rock (vocal) | 93.9 | 1.00 | 0.94 | 0.90 | 0.87 | 0.94 | 0.84 | 1.00 |
-| josh_woodward_the_dreamers | pop (vocal) | 95.3 | 1.00 | 0.94 | 0.92 | 0.89 | 0.94 | 1.00 | 1.00 |
-| karissa_hobbs_lets_go_fishin | folk (vocal) | 84.3 | 0.82 | 0.91 | 0.85 | 0.84 | 0.77 | 0.86 | 1.00 |
-| kevin_macleod_sugar_plum_fairy | classical (orchestral) | 82.1 | 0.85 | 0.94 | 0.69 | – | – | 0.97 | 1.00 |
-| kevin_macleod_vibe_ace | jazz/lounge | 74.7 | 0.64 | 0.79 | – | 0.68 | 0.81 | 0.92 | 1.00 |
-| kimiko_ishizaka_goldberg_var1 | classical piano | 79.4 | 0.69 | 0.89 | – | – | – | 0.99 | 1.00 |
-| king_gizzard_polygondwanaland | psychedelic rock (vocal) | 85.4 | 0.85 | 0.84 | 0.90 | 0.84 | 0.71 | 0.83 | 1.00 |
-| kriss_distant_galaxy | electronic | 70.7 | 0.50 | 0.77 | – | 0.60 | 0.94 | 0.96 | 1.00 |
-| mai_ya_amistad | latin (vocal) | 76.0 | 0.54 | 0.86 | 0.79 | 0.86 | 0.85 | 0.86 | 1.00 |
-| prospect_of_idiots_lost_in_space | funk | 67.9 | 0.49 | 0.85 | – | 0.75 | 0.68 | 0.93 | 1.00 |
-| seth_power_fire | soul (vocal) | 88.5 | 0.91 | 0.92 | 0.84 | 0.82 | 0.91 | 0.83 | 1.00 |
-| vitne_lost_and_found | punk (vocal) | 85.3 | 0.86 | 0.88 | 0.93 | 0.67 | 0.94 | 0.37 | 1.00 |
-| **mean** | | **81.4** | 0.75 | 0.89 | 0.83 | 0.75 | 0.89 | 0.90 | 1.00 |
+| aisha_sal_diri_like_your_girls_do | r&b (vocal) | 78.5 | 0.71 | 0.85 | 0.70 | 0.73 | 0.94 | 0.93 | 1.00 |
+| alan_sanderson_lost_and_found | singer-songwriter (vocal) | 68.7 | 0.50 | 0.91 | 0.73 | 0.40 | 0.97 | 0.99 | 1.00 |
+| avenger_kills_law_abiding_citizen | metal | 66.3 | 0.45 | 0.91 | 0.99 | 0.35 | 0.79 | 0.15 | 1.00 |
+| baked_goods_bringin_the_sauce | hip-hop | 87.8 | 0.80 | 0.92 | 0.85 | 0.85 | 0.98 | 0.98 | 1.00 |
+| brahms_hungarian_dance_5 | classical (string orchestra) | 69.6 | 0.56 | 0.80 | – | 0.70 | – | 0.88 | 1.00 |
+| christy_lamartine_tutto | jazz | 98.6 | 1.00 | 0.90 | – | 0.93 | 1.00 | 0.99 | 1.00 |
+| come_taste_the_misery_dim_the_lights | alternative rock (vocal) | 92.0 | 1.00 | 0.97 | 0.77 | 0.89 | 0.96 | 0.99 | 1.00 |
+| devon_elizabeth_outta_here | country/pop (vocal) | 87.0 | 0.90 | 0.84 | 0.70 | 0.85 | 0.98 | 0.98 | 1.00 |
+| forget_the_whale_10_days | blues rock (vocal) | 91.3 | 1.00 | 0.93 | 0.80 | 0.86 | 0.91 | 0.97 | 1.00 |
+| heiko_sunfyah_eines_tages | reggae (vocal) | 65.6 | 0.39 | 0.96 | 0.78 | – | – | 0.93 | 1.00 |
+| josh_woodward_airplane_mode | indie rock (vocal) | 93.4 | 1.00 | 0.94 | 0.89 | 0.88 | 0.94 | 0.74 | 1.00 |
+| josh_woodward_the_dreamers | pop (vocal) | 95.8 | 1.00 | 0.96 | 0.93 | 0.89 | 0.98 | 0.93 | 1.00 |
+| karissa_hobbs_lets_go_fishin | folk (vocal) | 86.7 | 0.84 | 0.90 | 0.88 | 0.87 | 0.82 | 0.81 | 1.00 |
+| kevin_macleod_sugar_plum_fairy | classical (orchestral) | 82.4 | 0.85 | 0.96 | 0.71 | – | – | 0.89 | 1.00 |
+| kevin_macleod_vibe_ace | jazz/lounge | 76.2 | 0.66 | 0.79 | – | 0.70 | 0.81 | 0.92 | 1.00 |
+| kimiko_ishizaka_goldberg_var1 | classical piano | 78.9 | 0.69 | 0.89 | – | – | – | 0.95 | 1.00 |
+| king_gizzard_polygondwanaland | psychedelic rock (vocal) | 84.4 | 0.83 | 0.83 | 0.89 | 0.82 | 0.70 | 0.89 | 1.00 |
+| kriss_distant_galaxy | electronic | 72.5 | 0.52 | 0.77 | – | 0.65 | 0.94 | 0.96 | 1.00 |
+| mai_ya_amistad | latin (vocal) | 74.7 | 0.54 | 0.88 | 0.78 | 0.85 | 0.82 | 0.76 | 1.00 |
+| prospect_of_idiots_lost_in_space | funk | 67.9 | 0.49 | 0.84 | – | 0.74 | 0.69 | 0.97 | 1.00 |
+| seth_power_fire | soul (vocal) | 87.8 | 0.92 | 0.92 | 0.84 | 0.80 | 0.91 | 0.69 | 1.00 |
+| vitne_lost_and_found | punk (vocal) | 84.2 | 0.86 | 0.87 | 0.91 | 0.66 | 0.93 | 0.34 | 1.00 |
+| **mean** | | **81.4** | 0.75 | 0.89 | 0.82 | 0.76 | 0.89 | 0.85 | 1.00 |
 
 ## 3. Check against the Python version
 
@@ -149,6 +149,7 @@ Chromium and checks that it gives the same notes as Node.
 
 | Change | Effect |
 |---|---|
+| Version 2: the beat grid is moved onto the attacks, found with a finer onset envelope; it sat about 30 ms after them, and every note and drum hit snapped to it | ground truth 82.3 → 83.1 (drums 0.81 → 0.84); real songs 81.4 → 81.4; median note-start offset from the parts' attacks fell from 15–20 ms to 1–10 ms on every channel. The real-song rhythm sub-score fell on three songs because its beat tracker locked onto the cover's off-beats; that sub-measure is fragile |
 | Version 2: chords and other per-beat analysis stay on their own beat when the song's first beat falls at 0 s (they were placed one beat early on 4 of the 22 test songs; the Python version had the same bug) | real songs 81.2 → 81.4; on the affected songs pulse-2 harmony fit rose sharply (0.56 → 0.94 on one), partly because the harmony-fit measure had the same misalignment |
 | Version 2: bass notes start at the attack in the bass part when the note-finder reports them up to 200 ms late (synth and slid basses) | real songs 80.9 → 81.2, ground truth 82.2 → 82.3; on one song with an off-beat synth bass, bass notes on time went from 8 % to 40 % |
 | Bass from Basic Pitch decoded as one low line + re-articulation at bass-stem onsets (was pYIN) | ground-truth bass note F1 0.75 → 0.91 |
