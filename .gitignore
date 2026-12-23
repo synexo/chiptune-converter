@@ -15,4 +15,5 @@ test/fixtures/tmp/
 web/public/models/
 web/public/coi-serviceworker.js
 web/public/ort/
+web/public/samples/
 models/htdemucs.onnx
