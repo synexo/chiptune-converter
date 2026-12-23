@@ -184,6 +184,7 @@ worker.onmessage = (ev) => {
   if (m.type === 'ready') { window.__chiptuneReady = m; return; }
   if (m.type === 'decoded') { pendingDecode?.resolve(m); pendingDecode = null; return; }
   if (m.type === 'error' && pendingDecode) { pendingDecode.reject(new Error(m.message)); pendingDecode = null; return; }
+  if (m.type === 'device') { $('device').textContent = m.text; return; }
   if (m.type === 'status') $('status').textContent = m.text;
   else if (m.type === 'progress') {
     const s = STAGES[m.stage];
