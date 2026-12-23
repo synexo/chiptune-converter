@@ -30,7 +30,7 @@ async function setup() {
     ort.env.webgpu.powerPreference = 'high-performance';
     ort.env.webgpu.adapter = adapter;
     const info = adapter.info || {};
-    gpuName = info.description || [info.vendor, info.architecture].filter(Boolean).join(' ') || 'WebGPU';
+    gpuName = info.description || [info.vendor, info.architecture].filter(Boolean).join(' ') || '';
   } else gpuNote = navigator.gpu ? 'this browser offered no WebGPU adapter' : 'this browser has no WebGPU';
   backend = adapter ? 'webgpu' : 'wasm';
   setRuntime({
@@ -71,7 +71,7 @@ function post(msg, transfer = []) { self.postMessage(msg, transfer); }
 function postDevice(separation) {
   let text;
   if (separation !== 'demucs') text = `Separation: ${cpuLabel()}; fast mode doesn't use the GPU`;
-  else if (backend === 'webgpu') text = `Separation: GPU, ${gpuName}`;
+  else if (backend === 'webgpu') text = gpuName ? `Separation: GPU, ${gpuName}` : 'Separation: GPU (this browser does not say which one)';
   else text = `Separation: ${cpuLabel()}${gpuNote ? `, because ${gpuNote}` : ''}`;
   post({ type: 'device', text });
 }
