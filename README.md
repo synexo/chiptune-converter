@@ -47,16 +47,18 @@ Node.js 20 or newer.
 npm install -g github:synexo/chiptune-converter
 ```
 
-The Demucs model is not in the repository (it is 170 MB). Export it once from
-Meta's published weights (needs Python with `torch`, `demucs` and `onnx`) and
-put it in `~/.cache/chiptune-converter/models/`, or in a folder named by
-`$CHIPTUNE_MODELS`:
+The first time you convert with full separation, the command downloads the
+Demucs model (about 175 MB) from the demo site into
+`~/.cache/chiptune-converter/models/` and checks its checksum; after that it
+works offline. To use your own copy instead, put `htdemucs.onnx` in a folder
+named by `$CHIPTUNE_MODELS`, or export it from Meta's published weights (needs
+Python with `torch`, `demucs` and `onnx`):
 
 ```bash
 python tools/export_demucs_onnx.py ~/.cache/chiptune-converter/models/htdemucs.onnx
 ```
 
-Then:
+Examples:
 
 ```bash
 chiptune song.mp3                          # song_chiptune.mp3 + song_chiptune.mid

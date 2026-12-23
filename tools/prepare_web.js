@@ -6,6 +6,7 @@
 //     when the model file is found (CHIPTUNE_MODELS, ./models or the cache)
 import { copyFileSync, mkdirSync, existsSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { createHash } from 'node:crypto';
 import { join, dirname } from 'node:path';
 import { findModel } from '../lib/node/index.js';
 
@@ -32,6 +33,6 @@ if (src) {
     parts.push(p);
   }
   if (existsSync(join(dst, name))) rmSync(join(dst, name));
-  writeFileSync(join(dst, name + '.json'), JSON.stringify({ parts, bytes: bytes.length }));
+  writeFileSync(join(dst, name + '.json'), JSON.stringify({ parts, bytes: bytes.length, sha256: createHash('sha256').update(bytes).digest('hex') }));
   console.log(`model: ${src} -> ${parts.length} parts`);
 } else console.log(`note: ${name} not found; the web app will not be able to separate stems`);
